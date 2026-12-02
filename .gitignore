@@ -236,3 +236,6 @@ media/markers/
 
 # 参考動画の場面ごとの途中のファイル（unified/tools/make_reference.py、2026-11-24）
 media/videos/unified/reference/_scenes/
+
+# 12/4 のゼミのスライド（.pptx）と、その動画の切り出し・表紙のこま（シミュの機体と実機の動画を含むので git に入れない、2026-12-03）
+media/videos/seminar_20261204/
