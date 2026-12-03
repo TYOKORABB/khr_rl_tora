@@ -120,12 +120,13 @@ def fig1():
 
 
 # ---------------- 図 2: 実機の姿勢をシミュに置く ----------------
-GROUPS = [("Q1 置いた仰向け", ["S2", "S3", "S3_3s", "S3_6s"]), ("Q2 横向きで停止", ["W2_5s", "W2_6.5s", "W2_8s"]),
-          ("Q3 押されて仰向け", ["P6_13.5s", "P6_14s"]), ("Q4 7 回目の停止", ["K7a_31s", "K7a_33s", "K7a_35s", "K7b_49s", "K7b_51s", "K7c_57s"])]
-POSE_LABEL = {"S2": "2 回目 0 s", "S3": "3 回目 0 s", "S3_3s": "3 回目 3 s", "S3_6s": "3 回目 6 s", "W2_5s": "2 回目 5 s", "W2_6.5s": "2 回目 6.5 s",
-              "W2_8s": "2 回目 8 s", "P6_13.5s": "6 回目 13.5 s", "P6_14s": "6 回目 14 s", "K7a_31s": "後ろに倒れた 31 s",
-              "K7a_33s": "後ろに倒れた 33 s", "K7a_35s": "後ろに倒れた 35 s", "K7b_49s": "前が上がった 49 s", "K7b_51s": "前が上がった 51 s",
-              "K7c_57s": "ほぼ立って傾いた 57 s"}
+# 見出しと文字はスライドの付録 A7 と同じ書き方（12/4 の 6 回目: 中の呼び名 Q1〜Q4・「C」・「シミュ」を外し、数字と日本語の間を詰めた）
+GROUPS = [("仰向けに置いた", ["S2", "S3", "S3_3s", "S3_6s"]), ("横向きで停止", ["W2_5s", "W2_6.5s", "W2_8s"]),
+          ("押されて仰向けに転倒", ["P6_13.5s", "P6_14s"]), ("7回目の停止", ["K7a_31s", "K7a_33s", "K7a_35s", "K7b_49s", "K7b_51s", "K7c_57s"])]
+POSE_LABEL = {"S2": "2回目 0秒", "S3": "3回目 0秒", "S3_3s": "3回目 3秒", "S3_6s": "3回目 6秒", "W2_5s": "2回目 5秒", "W2_6.5s": "2回目 6.5秒",
+              "W2_8s": "2回目 8秒", "P6_13.5s": "6回目 13.5秒", "P6_14s": "6回目 14秒", "K7a_31s": "後方に転倒 31秒",
+              "K7a_33s": "後方に転倒 33秒", "K7a_35s": "後方に転倒 35秒", "K7b_49s": "前方が浮いた 49秒", "K7b_51s": "前方が浮いた 51秒",
+              "K7c_57s": "ほぼ起立して傾斜 57秒"}
 
 
 def fig2():
@@ -163,16 +164,16 @@ def fig2():
     for yy, g in ygrp:
         ax.text(-0.3, yy - 0.75, g, fontsize=12, color=INK, ha="left", va="center", fontweight="bold")
     ax.set_xlim(-0.3, 16)
-    ax.set_xlabel("その姿勢から立ち直るまでの時間 [s]（立ち直る = 直近 1 秒の α の平均が 0.9 以上）")
+    ax.set_xlabel("その姿勢から立ち直るまでの時間 [s]（直近1秒のαの平均が0.9以上で立ち直りと判定）")
     ax.grid(axis="y", visible=False)
-    h = [plt.Line2D([], [], marker="D", color=INK, ls="", ms=8, label="実機（1 回）"),
-         plt.Line2D([], [], marker="D", mfc="white", mec=INK, ls="", ms=8, label="実機で届かず（記録の終わり）"),
-         plt.Line2D([], [], marker="o", color=C1, ls="-", lw=3, alpha=0.8, ms=8, label="シミュ 比例ゲイン 7（中央値と 25〜75 %、64 回）"),
-         plt.Line2D([], [], marker="o", mfc="none", mec=C2, ls="", ms=9, label="シミュ 比例ゲイン 5（中央値、参考）")]
+    h = [plt.Line2D([], [], marker="D", color=INK, ls="", ms=8, label="実機（1回）"),
+         plt.Line2D([], [], marker="D", mfc="white", mec=INK, ls="", ms=8, label="実機で立ち直らず（記録の終了時刻）"),
+         plt.Line2D([], [], marker="o", color=C1, ls="-", lw=3, alpha=0.8, ms=8, label="シミュレーション Kp＝7（中央値と25〜75%、64回）"),
+         plt.Line2D([], [], marker="o", mfc="none", mec=C2, ls="", ms=9, label="シミュレーション Kp＝5（中央値、参考）")]
     if "s1_kp7" in R:
-        h.append(plt.Line2D([], [], marker="^", color=C1, alpha=0.45, ls="", ms=6, label="同じ C のシード 1・3（比例ゲイン 7、参考）"))
+        h.append(plt.Line2D([], [], marker="^", color=C1, alpha=0.45, ls="", ms=6, label="同じ設定のシード1・3（Kp＝7、参考）"))
     ax.legend(handles=h, loc="upper center", bbox_to_anchor=(0.45, -0.09), ncol=2, frameon=False)
-    ax.set_title("実機（C シード 2）の姿勢をシミュに置いたとき", loc="left", pad=10)
+    ax.set_title("実機（一つの方策、シード2）で記録した姿勢をシミュレーションで再現", loc="left", pad=10)
     fig.tight_layout()
     save(fig, "fig2_real_pose_sim")
 

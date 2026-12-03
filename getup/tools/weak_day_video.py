@@ -6,6 +6,17 @@
   右: 次の実機の候補（getup13-kpjk-long-s6 model_8995）・比例ゲイン 5
 
   python -m getup.tools.weak_day_video          # → media/videos/seminar_20261204/V5_weak_day.mp4 と .json（git に入れない）
+  python -m getup.tools.weak_day_video --kind kp   # → V6_kp.mp4 と .json（下の「--kind kp」）
+
+--kind kp（12/4、本人「スライド 19 について、比例ゲインによる差を示す映像を作成し切り替えてほしい」）:
+  実機で起き上がれなかった原因（比例ゲイン）と対処（目標関節角の範囲）の比較。11/9 の実機と同じ方策
+  getup11b-weak-s1 model_4498 を、実機のうつ伏せの初期姿勢（experiments/getup/eval/r3/starts_prone.txt の先頭）から 8 秒:
+  左: 比例ゲイン 25・範囲 ±0.05 rad（学習の値。シミュレーションの予測）
+  中: 比例ゲイン 7・±0.05 rad（実機の剛性に合わせた値。実機の 11/9 の失敗と同じ形）
+  右: 比例ゲイン 7・±0.08 rad（対処。実機は 8/8 で四脚の姿勢）
+  条件は run_r3_fit.py（v12_fit_results.md の表）と同じ。数えるのは「8 秒後に四脚の姿勢」（u・全関節 0.3 rad 以内・胴体高。
+  接地と角速度は実機で使わないので入れない）で、スライドのグラフと同じ見方。
+  12/4 本人「文章が全体的に AI っぽい」を受けて、動画の文字も卒論の用語（シミュレーション・初期姿勢・実行）にし、数字と日本語の間の空白を外した（V5 も作り直した）。
 
 - 始めの姿勢は、結果を見る前に「`experiments/getup/eval/v13/starts_supine_all.txt` の一覧の最初の 1 個」と決めた
   （うまくいく姿勢を選ばないため）。置き方は eval_v13.put_starts と同じ（関節角と重力の向き、推定の高さ + 3 mm）。
@@ -40,30 +51,36 @@ FPS = 50
 SECONDS = 8.0
 HOLD_S = 1.5                               # 終わりの絵を止めて見せる長さ
 REPS = 8                                   # 成功の数を数える回数（M1 の 1 姿勢あたりの回数と同じ）
-STARTS = EXPERIMENT_ROOT / "getup" / "eval" / "v13" / "starts_supine_all.txt"
 OUT = REPO_ROOT / "media" / "videos" / "seminar_20261204"
 
-# 列: (見出し 1 行目, 見出し 2 行目, 実験名, チェックポイント, 比例ゲイン)
-COLUMNS = [
-    ("今の方策（実機で使用中）", "比例ゲイン 7（普段の剛性）", "getup12-real-s3", 5997, 7.0),
-    ("今の方策（実機で使用中）", "比例ゲイン 5（剛性が低い条件）", "getup12-real-s3", 5997, 5.0),
-    ("次の実機の候補", "比例ゲイン 5（剛性が低い条件）", "getup13-kpjk-long-s6", 8995, 5.0),
-]
+# 列: (見出し 1 行目, 見出し 2 行目, 実験名, チェックポイント, 比例ゲイン, 目標関節角の範囲 [rad]（None は学習の値）, 2 行目を橙にするか)
+KINDS = {
+    "weak": dict(
+        name="V5_weak_day", tmp="_v5", starts=EXPERIMENT_ROOT / "getup" / "eval" / "v13" / "starts_supine_all.txt", n_starts=17, pose="仰向け",
+        columns=[("現在の方策（実機で使用中）", "比例ゲイン7（通常の剛性）", "getup12-real-s3", 5997, 7.0, None, False),
+                 ("現在の方策（実機で使用中）", "比例ゲイン5（剛性が低い条件）", "getup12-real-s3", 5997, 5.0, None, True),
+                 ("改良した方策", "比例ゲイン5（剛性が低い条件）", "getup13-kpjk-long-s6", 8995, 5.0, None, True)]),
+    "kp": dict(
+        name="V6_kp", tmp="_v6", starts=EXPERIMENT_ROOT / "getup" / "eval" / "r3" / "starts_prone.txt", n_starts=20, pose="うつ伏せ",
+        columns=[("学習時の比例ゲイン", "比例ゲイン25・範囲±0.05 rad", "getup11b-weak-s1", 4498, 25.0, 0.05, False),
+                 ("実機の剛性に合わせた比例ゲイン", "比例ゲイン7・範囲±0.05 rad", "getup11b-weak-s1", 4498, 7.0, 0.05, True),
+                 ("対処：目標関節角の範囲を拡大", "比例ゲイン7・範囲±0.08 rad", "getup11b-weak-s1", 4498, 7.0, 0.08, True)]),
+}
 
 
-def first_start(n):
-    f = STARTS.read_text(encoding="utf-8").split()[0]
+def first_start(kind, n):
+    f = KINDS[kind]["starts"].read_text(encoding="utf-8").split()[0]
     r = np.load(Path("real/data/raw/getup_trial") / f)["rows"]
     return f, r[0, 3:3 + n], r[0, 6 + n:9 + n] / np.linalg.norm(r[0, 6 + n:9 + n])
 
 
-def make_env(col, B, camera):
-    """eval_v13.make と同じ条件の環境と方策。"""
+def make_env(kind, col, B, camera):
+    """eval_v13.make（kp は run_r3_fit.py）と同じ条件の環境と方策。"""
     import genesis as gs
     from rsl_rl.runners import OnPolicyRunner
-    _, _, exp, ck, kp = COLUMNS[col]
+    _, _, exp, ck, kp, gap_c, _ = KINDS[kind]["columns"][col]
     env_cfg0, obs_cfg, reward_cfg, train_cfg = pickle.load(open(LOG_ROOT / exp / "cfgs.pkl", "rb"))[:4]
-    gap = float(env_cfg0["action"].get("gap") or 0.08)
+    gap = float(gap_c if gap_c is not None else (env_cfg0["action"].get("gap") or 0.08))
     # 録画は 8 秒の最後の周期で時間切れのリセットが起きないよう少し長くする（数えるほうは eval_v13 と同じ 8 秒）
     cfg = dict(env_cfg0, episode_length_s=SECONDS + (0.1 if camera else 0.0), kp=kp, dr=dict(env_cfg0["dr"]), action=dict(env_cfg0["action"], gap=gap))
     for k in ("torque_scale", "power_budget", "protection", "obs_stale", "kp_range", "weak_mix", "weak_full_frac", "weak_ramp_iters", "power_model"):
@@ -77,12 +94,12 @@ def make_env(col, B, camera):
     return env, rn.get_inference_policy(device=gs.device), top, gap
 
 
-def put_start(env, B):
+def put_start(kind, env, B):
     """eval_v13.put_starts と同じ置き方で、一覧の最初の姿勢を体 0〜B−1 に置く。"""
     import torch
     from khr_common.height_est import HeightEstimator
     n = env.q_lo.reshape(-1, 22).shape[1]
-    f, q0, down = first_start(n)
+    f, q0, down = first_start(kind, n)
     lo, hi = env.q_lo.reshape(-1, n)[0].cpu().numpy(), env.q_hi.reshape(-1, n)[0].cpu().numpy()
     qc = np.clip(q0, lo, hi); h = HeightEstimator()(qc, down)[0]
     ax = np.cross(down, [0, 0, -1.0]); s = np.linalg.norm(ax); th = math.atan2(s, float(down @ np.array([0, 0, -1.0])))
@@ -93,13 +110,19 @@ def put_start(env, B):
     return f, float(down[0])
 
 
-def run_stats(col, out_json):
+def end_pose(env):
+    """四脚の姿勢の条件（u・全関節 0.3 rad 以内・胴体高。real_repro_sweep の end_pose と同じ）。"""
+    s = env.env_cfg["success"]
+    return ((env.u > s["u_min"]) & ((env.q - env.q_nom).abs() < s["delta_rad"]).all(1) & (env.h_base >= s["h_thr"])).cpu()
+
+
+def run_stats(kind, col, out_json):
     chdir_repo_root()
     import genesis as gs
     import torch
     gs.init(backend=gs.cpu, precision="32", logging_level="warning", seed=0, performance_mode=False)
-    env, pol, top, gap = make_env(col, REPS, camera=False)
-    f, u0 = put_start(env, REPS)
+    env, pol, top, gap = make_env(kind, col, REPS, camera=False)
+    f, u0 = put_start(kind, env, REPS)
     obs = env.force_reset(torch.arange(REPS, device=gs.device), top)
     succ = torch.zeros(REPS, dtype=torch.bool)
     t_up = [None] * REPS
@@ -111,25 +134,25 @@ def run_stats(col, out_json):
                 if t_up[b] is None and float(env.u[b]) > env.env_cfg["success"]["u_min"]:
                     t_up[b] = round((i + 1) * env.dt, 2)
     Path(out_json).write_text(json.dumps({"col": col, "start_file": f, "u0": round(u0, 3), "gap": gap, "reps": REPS,
-                                          "success": int(succ.sum()), "t_up": t_up}, ensure_ascii=False) + "\n", encoding="utf-8")
+                                          "success": int(succ.sum()), "end_pose": int(end_pose(env).sum()), "t_up": t_up}, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def run_render(col, out_mp4, out_json):
+def run_render(kind, col, out_mp4, out_json):
     chdir_repo_root()
     import genesis as gs
     import torch
     from PIL import Image, ImageDraw, ImageFont
     gs.init(backend=gs.cpu, precision="32", logging_level="warning", seed=0, performance_mode=False)
-    env, pol, top, gap = make_env(col, 1, camera=True)
-    put_start(env, 1)
+    env, pol, top, gap = make_env(kind, col, 1, camera=True)
+    put_start(kind, env, 1)
     obs = env.force_reset(torch.zeros(1, dtype=torch.long, device=gs.device), top)
-    t1, t2, _, _, kp = COLUMNS[col]
+    t1, t2, _, _, kp, _, warn = KINDS[kind]["columns"][col]
     fb = ImageFont.truetype(FONT_B, 22, index=0)
     fr = ImageFont.truetype(FONT, 19, index=0)
     import imageio.v2 as iio
     writer = iio.get_writer(out_mp4, fps=FPS, codec="libx264", quality=8, macro_block_size=8)
     u_min = env.env_cfg["success"]["u_min"]
-    c_s, t_up, t_ok = None, None, None
+    c_s, t_up, t_ok, t_pose = None, None, None, None
     last = None
     steps = int(round(SECONDS / env.dt))
     with torch.no_grad():
@@ -141,6 +164,8 @@ def run_render(col, out_mp4, out_json):
                     t_up = t
                 if t_ok is None and bool(env.ep_success[0]):
                     t_ok = t
+                if t_pose is None and bool(end_pose(env)[0]):
+                    t_pose = t
                 p = env.base_pos[0].cpu().numpy().astype(float)
                 c_s = p.copy() if c_s is None else 0.9 * c_s + 0.1 * p
                 env.cam.set_pose(pos=(c_s[0] + 0.62, c_s[1] - 0.62, 0.36), lookat=(c_s[0], c_s[1], 0.08))
@@ -152,23 +177,30 @@ def run_render(col, out_mp4, out_json):
             fr_img.paste(view, (0, HEAD))
             d = ImageDraw.Draw(fr_img)
             d.text((14, 6), t1, font=fb, fill=(30, 30, 30))
-            d.text((14, 36), t2, font=fr, fill=(60, 60, 60) if kp >= 7 else (190, 80, 20))
+            d.text((14, 36), t2, font=fr, fill=(190, 80, 20) if warn else (60, 60, 60))
             tt = min(i + 1, steps) * env.dt
-            st = f"{tt:4.1f} 秒   寝返り " + (f"{t_up:.1f} 秒" if t_up else "まだ") + "   成功 " + (f"{t_ok:.1f} 秒" if t_ok else ("できず" if i >= steps else "まだ"))
-            d.text((14, 64), st, font=fr, fill=(20, 120, 50) if t_ok else ((180, 40, 40) if i >= steps else (60, 60, 60)))
+            if kind == "weak":
+                st = f"{tt:4.1f}秒   寝返り " + (f"{t_up:.1f}秒" if t_up else "－") + "   成功 " + (f"{t_ok:.1f}秒" if t_ok else ("失敗" if i >= steps else "－"))
+                ok = t_ok
+            else:
+                st = f"{tt:4.1f}秒   四脚の姿勢 " + (f"{t_pose:.1f}秒" if t_pose else ("到達せず" if i >= steps else "－"))
+                ok = t_pose
+            d.text((14, 64), st, font=fr, fill=(20, 120, 50) if ok else ((180, 40, 40) if i >= steps else (60, 60, 60)))
             writer.append_data(np.asarray(fr_img))
     writer.close()
-    Path(out_json).write_text(json.dumps({"col": col, "t_up": t_up, "t_success": t_ok}, ensure_ascii=False) + "\n", encoding="utf-8")
+    Path(out_json).write_text(json.dumps({"col": col, "t_up": t_up, "t_success": t_ok, "t_pose": t_pose}, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def compose(parts, stats, renders, out_mp4, start_file):
+def compose(kind, parts, stats, renders, out_mp4, start_file):
     """3 列を横につなぎ、下に説明（同じ姿勢で 8 回の成功の数）を足す。"""
     import imageio.v2 as iio
     from PIL import Image, ImageDraw, ImageFont
     readers = [iio.get_reader(p) for p in parts]
     fr = ImageFont.truetype(FONT, 18, index=0)
-    cap = (f"シミュ。実機で記録した仰向けの始めの姿勢（17 個の一覧の最初の 1 個。結果の前に決めた）から 8 秒。"
-           f"同じ姿勢で {REPS} 回動かした成功: 左 {stats[0]['success']}/{REPS}、中 {stats[1]['success']}/{REPS}、右 {stats[2]['success']}/{REPS}")
+    K = KINDS[kind]
+    key, what = ("success", "成功") if kind == "weak" else ("end_pose", "8秒後に四脚の姿勢")
+    cap = (f"シミュレーション。実機で記録した{K['pose']}の初期姿勢（{K['n_starts']}個の一覧の先頭）から8秒。"
+           f"同じ初期姿勢で{REPS}回実行し、{what}: 左 {stats[0][key]}/{REPS}、中 {stats[1][key]}/{REPS}、右 {stats[2][key]}/{REPS}")
     writer = iio.get_writer(out_mp4, fps=FPS, codec="libx264", quality=8, macro_block_size=8)
     for frames in zip(*readers):
         img = Image.new("RGB", (3 * VW, HEAD + VH + FOOT), (250, 250, 248))
@@ -188,15 +220,18 @@ def main():
     ap.add_argument("--render", type=int, default=None, help="（中で使う）列 k を描く")
     ap.add_argument("--out", default=None)
     ap.add_argument("--json", default=None)
+    ap.add_argument("--kind", choices=sorted(KINDS), default="weak", help="weak = V5（剛性が低い条件）、kp = V6（比例ゲインと目標関節角の範囲）")
     a = ap.parse_args()
     if a.stats is not None:
-        return run_stats(a.stats, a.json)
+        return run_stats(a.kind, a.stats, a.json)
     if a.render is not None:
-        return run_render(a.render, a.out, a.json)
+        return run_render(a.kind, a.render, a.out, a.json)
     chdir_repo_root()
+    K = KINDS[a.kind]
+    COLUMNS = K["columns"]
     OUT.mkdir(parents=True, exist_ok=True)
-    tmp = OUT / "_v5"; tmp.mkdir(exist_ok=True)
-    py = [sys.executable, "-m", "getup.tools.weak_day_video"]
+    tmp = OUT / K["tmp"]; tmp.mkdir(exist_ok=True)
+    py = [sys.executable, "-m", "getup.tools.weak_day_video", "--kind", a.kind]
     procs = []
     for k in range(len(COLUMNS)):
         procs.append(subprocess.Popen(py + ["--stats", str(k), "--json", str(tmp / f"stats{k}.json")]))
@@ -206,12 +241,12 @@ def main():
             raise SystemExit(f"失敗: {p.args}")
     stats = [json.loads((tmp / f"stats{k}.json").read_text(encoding="utf-8")) for k in range(len(COLUMNS))]
     renders = [json.loads((tmp / f"render{k}.json").read_text(encoding="utf-8")) for k in range(len(COLUMNS))]
-    out = OUT / "V5_weak_day.mp4"
-    compose([tmp / f"col{k}.mp4" for k in range(len(COLUMNS))], stats, renders, str(out), stats[0]["start_file"])
+    out = OUT / f"{K['name']}.mp4"
+    compose(a.kind, [tmp / f"col{k}.mp4" for k in range(len(COLUMNS))], stats, renders, str(out), stats[0]["start_file"])
     summary = {"start_file": stats[0]["start_file"], "u0": stats[0]["u0"], "seconds": SECONDS,
-               "columns": [{"title": f"{c[0]}・{c[1]}", "exp": c[2], "ckpt": c[3], "kp": c[4], "video": r, "stats": s}
+               "columns": [{"title": f"{c[0]}・{c[1]}", "exp": c[2], "ckpt": c[3], "kp": c[4], "gap": s["gap"], "video": r, "stats": s}
                            for c, r, s in zip(COLUMNS, renders, stats)]}
-    (OUT / "V5_weak_day.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    (OUT / f"{K['name']}.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=1))
     print("→", out)
 

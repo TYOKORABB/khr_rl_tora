@@ -54,15 +54,15 @@ WALK_SCHED = [(2.0, 0.0), (4.0, 0.1), (4.0, 0.2), (4.0, 0.3), (2.0, 0.0)]     # 
 
 SCENES = {
     "walk": dict(real="media/videos/real_log_v31_1.mp4", t_policy=7.0, pre=1.0, post=1.0,
-                 head=("シミュレーション（同じ方策・同じ指令）", "実機（横から撮影）")),
+                 head=("シミュレーション（同じ方策・同じ指令）", "実機（側方から撮影）")),
     "getup": dict(real="media/mp4/IMG_0051.MOV", t_policy=3.07 + 6.56, pre=1.0, run=8.0, end_video=17.8,
                   raw="real/data/raw/getup_trial/getup_trial_supine_v12_fz_demo_20261110_182205.npz",
                   exp="getup12-real-s3", ckpt=5997, kp=7.0, n_freeze=5,
-                  head=("シミュレーション（実機と同じ始めの姿勢）", "実機（仰向けから）")),
+                  head=("シミュレーション（実機と同じ初期姿勢）", "実機（仰向けから）")),
     "unified": dict(real="media/11_25/IMG_8971.MOV", t_policy=6.0, pre=0.5, run=21.0,
                     raw="real/data/raw/unified_trial/unified_trial_prone_walk_push_20261125_182455.npz",
                     exp="unified1b-head-s2", ckpt=3999, kp=7.0, t_push=11.0,
-                    head=("シミュレーション（同じ方策・同じ指令、11 秒で押す）", "実機（人の手で押す）")),
+                    head=("シミュレーション（同じ方策・同じ指令、11秒で外乱）", "実機（手で押して転倒）")),
 }
 
 
@@ -343,7 +343,7 @@ def compose(kind, sim_mp4, info, out_mp4):
         foot = footer(kind, t, info)
         d.text((12, HEAD + PH + 10), foot, font=fr, fill=(40, 40, 40))
         if kind == "unified" and 0 <= t - sc["t_push"] < 1.0:
-            d.text((PW - 150, HEAD + 10), "押した", font=fb, fill=(200, 0, 0))
+            d.text((PW - 150, HEAD + 10), "外乱", font=fb, fill=(200, 0, 0))
         arr = np.asarray(img)
         writer.append_data(arr)
         if poster is None and t >= info.get("poster_t", 0.0):
@@ -355,7 +355,7 @@ def compose(kind, sim_mp4, info, out_mp4):
 
 def footer(kind, t, info):
     if t < 0:
-        return "方策を動かす前"
+        return "方策の実行前"
     if kind == "walk":
         acc = 0.0
         vx = 0.0
@@ -365,17 +365,17 @@ def footer(kind, t, info):
                 break
             acc += sec
         else:
-            return f"{t:4.1f} 秒  指令: 止まる（足踏み）。終わり"
-        cmd = "足踏み（速さ 0）" if vx == 0 else f"前進 {vx:.1f} m/s"
-        return f"方策を動かして {t:4.1f} 秒   指令: {cmd}   （両方とも同じ指令の列）"
+            return f"実行時間 {t:4.1f}秒   指令：足踏み（終了）"
+        cmd = "足踏み（速度0）" if vx == 0 else f"前進{vx:.1f} m/s"
+        return f"実行時間 {t:4.1f}秒   指令：{cmd}   （両者とも同じ指令）"
     if kind == "getup":
         ts, tr = info.get("t_frozen"), 4.26
-        s = f"方策を動かして {t:4.1f} 秒"
-        s += "   シミュ: " + (f"{ts:.1f} 秒で四脚の姿勢 → 目標角を固定" if ts and t >= ts else "起き上がり中")
-        s += "   実機: " + ("4.3 秒で四脚の姿勢 → 目標角を固定" if t >= tr else "起き上がり中")
+        s = f"実行時間 {t:4.1f}秒"
+        s += "   シミュレーション：" + (f"{ts:.1f}秒で四脚の姿勢→目標関節角を固定" if ts and t >= ts else "起き上がり中")
+        s += "   実機：" + ("4.3秒で四脚の姿勢→目標関節角を固定" if t >= tr else "起き上がり中")
         return s
-    cmd = "止まる" if t < 5.0 else "前進 0.3 m/s"
-    return f"方策を動かして {t:4.1f} 秒   指令: {cmd}   （実機は 11〜13 秒に手で押して仰向けに倒した）"
+    cmd = "停止" if t < 5.0 else "前進0.3 m/s"
+    return f"実行時間 {t:4.1f}秒   指令：{cmd}   （実機は11〜13秒に手で押して仰向けに転倒させた）"
 
 
 # ---------------------------------------------------------------- main
@@ -392,7 +392,7 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--json", default=None)
     ap.add_argument("--recompose", action="store_true",
-                    help="シミュの映像は作り直さず、見出しと説明だけ付け直す（_simreal/<kind>_sim.mp4 と SR_<kind>.json を使う。12/4 に見出しから日付を外したときに足した）")
+                    help="シミュの映像は作り直さず、見出しと説明だけ付け直す（_simreal/<kind>_sim.mp4 と SR_<kind>.json を使う。12/4 に見出しから日付を外したときに足した。同日、本人「文章が全体的に AI っぽい」を受けて文字を卒論の用語にそろえて付け直した）")
     a = ap.parse_args()
     chdir_repo_root()
     if a.recompose:
