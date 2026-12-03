@@ -54,15 +54,15 @@ WALK_SCHED = [(2.0, 0.0), (4.0, 0.1), (4.0, 0.2), (4.0, 0.3), (2.0, 0.0)]     # 
 
 SCENES = {
     "walk": dict(real="media/videos/real_log_v31_1.mp4", t_policy=7.0, pre=1.0, post=1.0,
-                 head=("シミュレーション（同じ方策・同じ指令）", "実機（10/13、横から撮影）")),
+                 head=("シミュレーション（同じ方策・同じ指令）", "実機（横から撮影）")),
     "getup": dict(real="media/mp4/IMG_0051.MOV", t_policy=3.07 + 6.56, pre=1.0, run=8.0, end_video=17.8,
                   raw="real/data/raw/getup_trial/getup_trial_supine_v12_fz_demo_20261110_182205.npz",
                   exp="getup12-real-s3", ckpt=5997, kp=7.0, n_freeze=5,
-                  head=("シミュレーション（実機と同じ始めの姿勢）", "実機（11/10、仰向けから）")),
+                  head=("シミュレーション（実機と同じ始めの姿勢）", "実機（仰向けから）")),
     "unified": dict(real="media/11_25/IMG_8971.MOV", t_policy=6.0, pre=0.5, run=21.0,
                     raw="real/data/raw/unified_trial/unified_trial_prone_walk_push_20261125_182455.npz",
                     exp="unified1b-head-s2", ckpt=3999, kp=7.0, t_push=11.0,
-                    head=("シミュレーション（同じ方策・同じ指令、11 秒で押す）", "実機（11/25、人の手で押す）")),
+                    head=("シミュレーション（同じ方策・同じ指令、11 秒で押す）", "実機（人の手で押す）")),
 }
 
 
@@ -391,8 +391,17 @@ def main():
     ap.add_argument("--push", default=None)
     ap.add_argument("--out", default=None)
     ap.add_argument("--json", default=None)
+    ap.add_argument("--recompose", action="store_true",
+                    help="シミュの映像は作り直さず、見出しと説明だけ付け直す（_simreal/<kind>_sim.mp4 と SR_<kind>.json を使う。12/4 に見出しから日付を外したときに足した）")
     a = ap.parse_args()
     chdir_repo_root()
+    if a.recompose:
+        info = json.loads((OUT / f"SR_{a.kind}.json").read_text())
+        out = OUT / f"SR_{a.kind}.mp4"
+        info["duration_s"] = round(compose(a.kind, TMP / f"{a.kind}_sim.mp4", info, out), 2)
+        (OUT / f"SR_{a.kind}.json").write_text(json.dumps(info, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print("→", out, "（付け直し）")
+        return
     if a.pas:
         cam = json.loads(a.cam) if a.cam else None
         pushes = json.loads(a.push) if a.push else None

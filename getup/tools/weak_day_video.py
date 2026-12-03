@@ -1,4 +1,4 @@
-"""サーボの剛性が低い条件の比較動画（12/4 のゼミの V5、2026-12-03。12/3 夜に本人の指摘で「サーボが弱い日」を「剛性が低い条件」と言い換えた）。
+"""サーボの剛性が低い条件の比較動画（12/4 のゼミの V5、2026-12-03。12/3 夜に本人の指摘で「サーボが弱い日」を「剛性が低い条件」と言い換え、12/4 に見出しから日付を外した）。
 
 同じ実機の仰向けの始めの姿勢から、3 つを横に並べて 8 秒動かす（シミュ、CPU）:
   左: 今の方策（11/10 の実機で使った getup12-real-s3 model_5997）・比例ゲイン 7（普段の剛性）
@@ -45,8 +45,8 @@ OUT = REPO_ROOT / "media" / "videos" / "seminar_20261204"
 
 # 列: (見出し 1 行目, 見出し 2 行目, 実験名, チェックポイント, 比例ゲイン)
 COLUMNS = [
-    ("今の方策（11/10 の実機で使用）", "比例ゲイン 7（普段の剛性）", "getup12-real-s3", 5997, 7.0),
-    ("今の方策（11/10 の実機で使用）", "比例ゲイン 5（剛性が低い条件）", "getup12-real-s3", 5997, 5.0),
+    ("今の方策（実機で使用中）", "比例ゲイン 7（普段の剛性）", "getup12-real-s3", 5997, 7.0),
+    ("今の方策（実機で使用中）", "比例ゲイン 5（剛性が低い条件）", "getup12-real-s3", 5997, 5.0),
     ("次の実機の候補", "比例ゲイン 5（剛性が低い条件）", "getup13-kpjk-long-s6", 8995, 5.0),
 ]
 
@@ -167,8 +167,7 @@ def compose(parts, stats, renders, out_mp4, start_file):
     from PIL import Image, ImageDraw, ImageFont
     readers = [iio.get_reader(p) for p in parts]
     fr = ImageFont.truetype(FONT, 18, index=0)
-    day = start_file.split("_")[-2]
-    cap = (f"シミュ。実機の仰向けの始めの姿勢（{day[4:6]}/{day[6:8]} の記録。17 個の一覧の最初の 1 個と、結果の前に決めた）から 8 秒。"
+    cap = (f"シミュ。実機で記録した仰向けの始めの姿勢（17 個の一覧の最初の 1 個。結果の前に決めた）から 8 秒。"
            f"同じ姿勢で {REPS} 回動かした成功: 左 {stats[0]['success']}/{REPS}、中 {stats[1]['success']}/{REPS}、右 {stats[2]['success']}/{REPS}")
     writer = iio.get_writer(out_mp4, fps=FPS, codec="libx264", quality=8, macro_block_size=8)
     for frames in zip(*readers):
