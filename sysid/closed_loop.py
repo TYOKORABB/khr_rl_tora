@@ -114,9 +114,10 @@ def _init_genesis():
     return gs
 
 
-def make_env(n_envs: int, exp: str, env_module: str = "khr_quad_env21", urdf: str | None = None):
+def make_env(n_envs: int, exp: str, env_module: str = "khr_quad_env21", urdf: str | None = None, env_kw: dict | None = None):
     """評価用の学習環境（ノイズ・個体差・押しなし、エピソードは十分長く）。
-    urdf: 学習環境が読む khr3hv_symhip.urdf の代わりに使う URDF（起き上がり用の別名 URDF で歩けるかの確認など）。"""
+    urdf: 学習環境が読む khr3hv_symhip.urdf の代わりに使う URDF（起き上がり用の別名 URDF で歩けるかの確認など）。
+    env_kw: 学習環境の生成に足す引数（12/9、録画用のカメラ add_camera=True など）。"""
     gs = _init_genesis()
     if urdf is not None:
         # 学習環境のコードはパスを直書きしているので、URDF の読み込みのときだけ差し替える
@@ -142,7 +143,7 @@ def make_env(n_envs: int, exp: str, env_module: str = "khr_quad_env21", urdf: st
     env_cfg["resampling_time_s"] = 1000.0   # 4 秒ごとの指令の引き直しを止める（物理には影響しない。観測の比較で邪魔になる）
     try:
         env = getattr(importlib.import_module(env_module), "KHRQuadEnv")(n_envs, env_cfg, obs_cfg, reward_cfg, command_cfg,
-                                                                          show_viewer=False)
+                                                                          show_viewer=False, **(env_kw or {}))
     finally:
         if urdf is not None:
             gs.morphs.URDF = orig

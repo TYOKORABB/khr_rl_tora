@@ -1,0 +1,262 @@
+{
+ "kp": 10.0,
+ "ctrl": {
+  "k_lin": 1.0,
+  "k_yaw": 1.5,
+  "v_min": 0.06,
+  "w_min": 0.15,
+  "tol_pos": 0.03,
+  "tol_yaw_deg": 3.0,
+  "hyst": 1.5,
+  "hold_s": 0.5,
+  "turn_first_deg": 30.0,
+  "turn_first_scale": 0.3,
+  "filt_s": 0.3,
+  "lost_s": 0.5,
+  "timeout_s": 40.0
+ },
+ "log": [
+  {
+   "goal": [
+    -0.6,
+    0.15,
+    0.0
+   ],
+   "status": "done",
+   "t_s": 5.24,
+   "err_after_stance_mm": 12.4,
+   "err_fwd_left_mm": [
+    12.0,
+    -3.0
+   ],
+   "err_yaw_deg": -0.79,
+   "path_m": 0.62,
+   "cmd_abs_max": [
+    0.3,
+    0.066,
+    0.15
+   ],
+   "fell": false,
+   "ok": true,
+   "rounds": 1,
+   "t_total_s": 6.7,
+   "per_round": [
+    [
+     12.4,
+     -0.79
+    ]
+   ],
+   "name": "前進の始めの位置"
+  },
+  {
+   "name": "前進",
+   "schedule": "0:1,0.3:7,0:1",
+   "start": [
+    -0.612,
+    0.153,
+    0.014
+   ],
+   "end": [
+    0.461,
+    0.097,
+    0.135
+   ]
+  },
+  {
+   "goal": [
+    -0.6,
+    0.15,
+    0.0
+   ],
+   "status": "done",
+   "t_s": 1.22,
+   "err_after_stance_mm": 3.3,
+   "err_fwd_left_mm": [
+    -0.6,
+    3.3
+   ],
+   "err_yaw_deg": -0.01,
+   "path_m": 1.11,
+   "cmd_abs_max": [
+    0.0,
+    0.0,
+    0.15
+   ],
+   "fell": false,
+   "ok": true,
+   "rounds": 2,
+   "t_total_s": 12.1,
+   "per_round": [
+    [
+     7.5,
+     -5.14
+    ],
+    [
+     3.3,
+     -0.01
+    ]
+   ],
+   "name": "前進の始めの位置"
+  },
+  {
+   "goal": [
+    0.45,
+    0.0,
+    90.0
+   ],
+   "status": "done",
+   "t_s": 1.28,
+   "err_after_stance_mm": 14.0,
+   "err_fwd_left_mm": [
+    8.8,
+    -10.9
+   ],
+   "err_yaw_deg": -0.17,
+   "path_m": 1.19,
+   "cmd_abs_max": [
+    0.021,
+    0.03,
+    0.179
+   ],
+   "fell": false,
+   "ok": true,
+   "rounds": 2,
+   "t_total_s": 21.4,
+   "per_round": [
+    [
+     35.7,
+     -6.35
+    ],
+    [
+     14.0,
+     -0.17
+    ]
+   ],
+   "name": "横の測定の始めの位置（左を向く）"
+  },
+  {
+   "name": "左",
+   "schedule": "0:1,0/0.15:8,0:1",
+   "start": [
+    0.439,
+    -0.009,
+    1.574
+   ],
+   "end": [
+    -0.201,
+    -0.116,
+    1.596
+   ]
+  },
+  {
+   "goal": [
+    0.45,
+    0.0,
+    90.0
+   ],
+   "status": "done",
+   "t_s": 10.44,
+   "err_after_stance_mm": 40.5,
+   "err_fwd_left_mm": [
+    28.0,
+    -29.2
+   ],
+   "err_yaw_deg": -4.31,
+   "path_m": 0.68,
+   "cmd_abs_max": [
+    0.029,
+    0.15,
+    0.15
+   ],
+   "fell": false,
+   "ok": true,
+   "rounds": 1,
+   "t_total_s": 11.9,
+   "per_round": [
+    [
+     40.5,
+     -4.31
+    ]
+   ],
+   "name": "横の測定の始めの位置"
+  },
+  {
+   "goal": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "status": "done",
+   "t_s": 6.18,
+   "err_after_stance_mm": 14.4,
+   "err_fwd_left_mm": [
+    6.3,
+    -12.9
+   ],
+   "err_yaw_deg": -3.76,
+   "path_m": 0.46,
+   "cmd_abs_max": [
+    0.279,
+    0.15,
+    0.5
+   ],
+   "fell": false,
+   "ok": true,
+   "rounds": 1,
+   "t_total_s": 7.7,
+   "per_round": [
+    [
+     14.4,
+     -3.76
+    ]
+   ],
+   "name": "旋回の始めの位置（前を向く）"
+  },
+  {
+   "name": "左旋回",
+   "schedule": "0:1,0/0/0.5:6,0:1",
+   "start": [
+    -0.007,
+    0.012,
+    0.066
+   ],
+   "end": [
+    0.083,
+    -0.079,
+    2.884
+   ]
+  },
+  {
+   "goal": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "status": "done",
+   "t_s": 7.68,
+   "err_after_stance_mm": 31.6,
+   "err_fwd_left_mm": [
+    24.7,
+    19.7
+   ],
+   "err_yaw_deg": -0.81,
+   "path_m": 0.21,
+   "cmd_abs_max": [
+    0.031,
+    0.065,
+    0.5
+   ],
+   "fell": false,
+   "ok": true,
+   "rounds": 1,
+   "t_total_s": 9.2,
+   "per_round": [
+    [
+     31.6,
+     -0.81
+    ]
+   ],
+   "name": "旋回の始めの位置（逆に回ってコードを戻す）"
+  }
+ ]
+}
