@@ -4,6 +4,7 @@
 マーカーの検出と床の座標への直し方は real/marker_track.py と同じ（ID 0 が機体、10〜15 が床、4×4_50 の辞書）。
 
   python -m real.overhead_cam check [--dev /dev/video0] [--preview]   # つないだカメラの型・形式・fps・明るさ・ピント・写ったマーカー
+  python -m real.overhead_cam preview [--fix] [--scale 0.5]          # リアルタイムの映像（マーカーの枠・中心の十字・fps）。q か Esc で終わる
   python -m real.overhead_cam calib --out real/calib/overhead_cam.json  # 校正の板（ChArUco）を 30 秒ほど動かして写す → 内部パラメータ
   python -m real.overhead_cam layout --calib C --out L.json [--robot-height 0.215] [--check 10,12,2.000]
       # 床のマーカーの位置関係とカメラの高さ・傾きを 3 秒の動画から求める（メジャーの代わり。--check で 1 か所だけ確かめる）
@@ -413,6 +414,44 @@ def cmd_check(a) -> int:
     return 0
 
 
+def cmd_preview(a) -> int:
+    """リアルタイムの映像（台への取り付けと向きの調整用）。写ったマーカーの枠と ID、画面の中心の十字、fps を重ねる。q か Esc で終わる。"""
+    if a.fix:
+        fix_settings(a.dev, a.exposure, a.gain)
+    cam = Camera(a.dev, (a.width, a.height), a.fps).start()
+    det = detector()
+    win = "overhead_cam preview (q / Esc)"
+    t0 = time.monotonic()
+    last = -1
+    try:
+        while a.seconds <= 0 or time.monotonic() - t0 < a.seconds:
+            lt = cam.latest()
+            if lt is None or lt[2] == last:
+                if cv2.waitKey(5) & 0xFF in (ord("q"), 27):
+                    break
+                continue
+            last = lt[2]
+            img = cv2.cvtColor(lt[1], cv2.COLOR_GRAY2BGR)
+            corners, ids, _ = det.detectMarkers(lt[1])
+            if ids is not None:
+                ARUCO.drawDetectedMarkers(img, corners, ids)
+            H, W = img.shape[:2]
+            cv2.line(img, (W // 2 - 60, H // 2), (W // 2 + 60, H // 2), (0, 0, 255), 2)
+            cv2.line(img, (W // 2, H // 2 - 60), (W // 2, H // 2 + 60), (0, 0, 255), 2)
+            ids_s = "-" if ids is None else ",".join(str(i) for i in sorted(ids.ravel().tolist()))
+            cv2.putText(img, f"{cam.measured_fps():4.1f} fps  mean {lt[1].mean():.0f}  ids {ids_s}", (20, 50),
+                        cv2.FONT_HERSHEY_SIMPLEX, 1.4, (0, 200, 0), 3)
+            if a.scale != 1.0:
+                img = cv2.resize(img, (int(W * a.scale), int(H * a.scale)))
+            cv2.imshow(win, img)
+            if cv2.waitKey(1) & 0xFF in (ord("q"), 27):
+                break
+    finally:
+        cam.stop()
+        cv2.destroyAllWindows()
+    return 0
+
+
 def cmd_calib(a) -> int:
     st = fix_settings(a.dev, a.exposure, a.gain)
     cam = Camera(a.dev, (a.width, a.height), a.fps).start()
@@ -526,7 +565,7 @@ def cmd_selftest(a) -> int:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = p.add_subparsers(dest="cmd", required=True)
-    for name in ("check", "calib", "layout"):
+    for name in ("check", "preview", "calib", "layout"):
         s = sp.add_parser(name)
         s.add_argument("--dev", default="/dev/video0")
         s.add_argument("--fps", type=int, default=30)
@@ -537,6 +576,12 @@ def main(argv=None) -> int:
     s.add_argument("--preview", action="store_true")
     s.add_argument("--fix", action="store_true", help="自動の露出・ピント・白のつり合いを切って固定する")
     s.add_argument("--exposure", type=int, default=83, help="露出 [100 µs]（83 = 8.3 ms）")
+    s.add_argument("--gain", type=int, default=None)
+    s = sp.choices["preview"]
+    s.add_argument("--scale", type=float, default=0.5, help="表示の大きさ（0.5 = 960×540）")
+    s.add_argument("--seconds", type=float, default=0.0, help="この秒数で終わる（0 = q か Esc まで）")
+    s.add_argument("--fix", action="store_true", help="露出などを固定してから映す（既定はカメラの自動のまま）")
+    s.add_argument("--exposure", type=int, default=83)
     s.add_argument("--gain", type=int, default=None)
     s = sp.choices["calib"]
     s.add_argument("--out", required=True)
@@ -553,7 +598,7 @@ def main(argv=None) -> int:
     s.add_argument("--check", default=None, help="メジャーで測った 1 か所 \"ID,ID,距離m\"（例 10,12,2.000）")
     sp.add_parser("selftest")
     a = p.parse_args(argv)
-    return {"check": cmd_check, "calib": cmd_calib, "layout": cmd_layout, "selftest": cmd_selftest}[a.cmd](a)
+    return {"check": cmd_check, "preview": cmd_preview, "calib": cmd_calib, "layout": cmd_layout, "selftest": cmd_selftest}[a.cmd](a)
 
 
 if __name__ == "__main__":
