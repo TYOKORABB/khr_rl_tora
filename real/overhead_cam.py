@@ -455,19 +455,39 @@ def cmd_preview(a) -> int:
 def cmd_calib(a) -> int:
     st = fix_settings(a.dev, a.exposure, a.gain)
     cam = Camera(a.dev, (a.width, a.height), a.fps).start()
+    sayj = lambda t: subprocess.Popen(["spd-say", "-l", "ja", t], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
-        subprocess.run(["spd-say", "-l", "ja", "校正の板を、いろいろな向きと場所で、ゆっくり動かしてください"], check=False)
-        print(f"[info] {a.seconds:.0f} 秒、校正の板（ChArUco）を画面のいろいろな場所・傾きでゆっくり動かす")
+        if a.wait_s > 0:
+            sayj(f"{a.wait_s:.0f} 秒後に始めます。板をカメラに向けて構えてください")
+            print(f"[info] {a.wait_s:.0f} 秒後に始める", flush=True)
+            time.sleep(a.wait_s)
+        sayj("始めます。板をいろいろな場所と傾きで、ゆっくり動かしてください")
+        print(f"[info] {a.seconds:.0f} 秒、校正の板（ChArUco）を画面のいろいろな場所・傾きでゆっくり動かす", flush=True)
         frames = grab(cam, a.seconds, every=3)
+        sayj("終わりました")
     finally:
         cam.stop()
-    c = calibrate([(k, g) for k, g in enumerate(frames)], every=max(1, len(frames) // 60))   # 多すぎると当てはめが遅いので 60 枚ほどに
+    frames = frames[::max(1, len(frames) // 60)]                       # 多すぎると当てはめが遅いので 60 枚ほどに
+    # 板の角が画面のどこまで写ったか（3 × 3 のます目のうち、角が 1 つでも入ったます目の数）
+    chd = ARUCO.CharucoDetector(charuco_board())
+    W0, H0 = frames[0].shape[1], frames[0].shape[0]
+    cover = np.zeros((3, 3), bool)
+    for g in frames:
+        cc, ci, _, _ = chd.detectBoard(g)
+        if cc is not None and ci is not None and len(ci) >= 12:
+            for u, v in cc.reshape(-1, 2):
+                cover[min(2, int(v / H0 * 3)), min(2, int(u / W0 * 3))] = True
+    c = calibrate([(k, g) for k, g in enumerate(frames)], every=1)
+    c["coverage_3x3"] = cover.astype(int).tolist()
     c["dev_info"] = v4l2(a.dev, "--info").strip().splitlines()[:6]
     c["v4l2"] = {"exposure_100us": a.exposure, "gain": a.gain, "applied": st["applied"]}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(c, indent=1, ensure_ascii=False))
     W = c["size"][0]
-    print(f"[ok  ] 再投影誤差 {c['rms_px']} px（{c['frames']} 枚）、横の画角 {math.degrees(2 * math.atan(W / 2 / c['K'][0][0])):.1f}° → {a.out}")
+    print(f"[ok  ] 再投影誤差 {c['rms_px']} px（{c['frames']} 枚）、横の画角 {math.degrees(2 * math.atan(W / 2 / c['K'][0][0])):.1f}°、"
+          f"板が写ったます目 {int(cover.sum())}/9 {c['coverage_3x3']} → {a.out}")
+    if cover.sum() < 7:
+        print("[warn] 画面の隅に板が写っていない。隅も通るように動かしてやり直すと、ゆがみの推定がよくなる")
     return 0
 
 
@@ -586,6 +606,7 @@ def main(argv=None) -> int:
     s = sp.choices["calib"]
     s.add_argument("--out", required=True)
     s.add_argument("--exposure", type=int, default=83, help="露出 [100 µs]（83 = 8.3 ms、60 Hz の照明のちらつきにそろえた値）。layout と run も同じ値を使う")
+    s.add_argument("--wait-s", type=float, default=10.0, help="始める前に待つ秒数（板を構える時間）")
     s.add_argument("--gain", type=int, default=None)
     s.add_argument("--seconds", type=float, default=30.0)
     s = sp.choices["layout"]

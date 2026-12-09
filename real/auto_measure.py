@@ -321,7 +321,17 @@ class Campaign:
             for k, v in a.schedules.items():
                 self.sched[k] = (v, *DIRS[k][1:])
         poly = np.array(visible_area(est, a.area_margin_m))           # 左上・右上・右下・左下（画面）
-        self.rect = (max(poly[0, 0], poly[3, 0]), min(poly[1, 0], poly[2, 0]), max(poly[2, 1], poly[3, 1]), min(poly[0, 1], poly[1, 1]))
+        rect = [max(poly[0, 0], poly[3, 0]), min(poly[1, 0], poly[2, 0]), max(poly[2, 1], poly[3, 1]), min(poly[0, 1], poly[1, 1])]
+        # 12/9: 歩く範囲は床のマーカーで囲んだ内側（マーカーの中心の外接の長方形から area_margin_m 内側）にも限る。
+        # 画面の縁には台の足や机が写ることがある（12/9 の研究室の写真）
+        fc = np.array([v[:2] for v in est.layout["floor"].values()])
+        self.fence = None                                              # 測る回の途中でここから出たら中止（マーカーの中心の外接の長方形）
+        if len(fc) >= 3:
+            m = a.area_margin_m
+            rect = [max(rect[0], fc[:, 0].min() + m), min(rect[1], fc[:, 0].max() - m),
+                    max(rect[2], fc[:, 1].min() + m), min(rect[3], fc[:, 1].max() - m)]
+            self.fence = (fc[:, 0].min(), fc[:, 0].max(), fc[:, 1].min(), fc[:, 1].max())
+        self.rect = tuple(rect)
         self.edge_px = a.edge_margin_m * est.px_per_m()
         self.records: list[dict] = []
         self.k = 0
@@ -331,6 +341,10 @@ class Campaign:
         say(text, self.a.quiet)
 
     # 始めの位置: 走路（見込みの移動）が範囲の真ん中を通るように
+    def outside_fence(self, x: float, y: float) -> bool:
+        f = self.fence
+        return f is not None and not (f[0] <= x <= f[1] and f[2] <= y <= f[3])
+
     def start_for(self, d: str):
         _, deg, nominal, _ = self.sched[d]
         prev = [(r["along_m"], r["lateral_m"]) for r in self.records if r["dir"] == d and r["result"] == "有効"]
@@ -422,7 +436,7 @@ class Campaign:
             if dn is not None:
                 break
             r = self.tr.latest(0.3)
-            if r is not None and r[4] < self.edge_px and "範囲の外" not in flags:
+            if r is not None and "範囲の外" not in flags and (r[4] < self.edge_px or self.outside_fence(r[1], r[2])):
                 self.robot.abort()
                 flags.append("範囲の外")
             time.sleep(0.02)
@@ -779,7 +793,7 @@ def main(argv=None) -> int:
     s.add_argument("--reposition-rounds", type=int, default=3)
     s.add_argument("--return-timeout-s", type=float, default=40.0)
     s.add_argument("--area-margin-m", type=float, default=0.15, help="始めの位置と見込みの道を、画面の端からこれだけ内側に")
-    s.add_argument("--edge-margin-m", type=float, default=0.10, help="測る回の途中で、マーカーが画面の端にこれより近づいたら中止")
+    s.add_argument("--edge-margin-m", type=float, default=0.10, help="測る回の途中で、マーカーが画面の端にこれより近づくか、床のマーカーの中心で囲んだ範囲から出たら中止")
     s.add_argument("--max-minutes", type=float, default=120.0)
     s.add_argument("--quiet", action="store_true", help="声を出さない")
     s = sp.add_parser("report")
