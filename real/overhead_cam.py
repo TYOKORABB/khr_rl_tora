@@ -593,7 +593,8 @@ def cmd_preview(a) -> int:
 
 CALIB_MODELS = {
     # 12/9 21:40 の 1 回目の校正（板が真ん中を通らなかった）で、制約なしの式は fx と fy が 1 % 違い、床のマーカーへの当てはまりが 1.1 px と悪かった。
-    # 四角い画素（fx = fy）と接線のゆがみ 0 は Web カメラではまず成り立つので、既定はこれ（12/9 の写真の当てはめでも k1・k2 で 0.23 px）
+    # 四角い画素（fx = fy）と接線のゆがみ 0 は Web カメラではまず成り立つ。12/9 22 時の比べ（2 回目の校正 60 枚・メジャー 4 本・床の写真）で、
+    # 主点を中心に固定した式だけがメジャー 4 本と 0.3 % で合い、床のマーカーへの当てはまりも最良（0.41〜0.50 px）だったので、既定は k1k2_square_pc
     "k1k2_square": ("k1 k2、fx = fy、接線 0", cv2.CALIB_FIX_K3 | cv2.CALIB_FIX_ASPECT_RATIO | cv2.CALIB_ZERO_TANGENT_DIST),
     "k1k2p_square": ("k1 k2 p1 p2、fx = fy", cv2.CALIB_FIX_K3 | cv2.CALIB_FIX_ASPECT_RATIO),
     "k1k2p_free": ("k1 k2 p1 p2、fx と fy は別", cv2.CALIB_FIX_K3),
@@ -622,7 +623,7 @@ def fit_calib_models(frames, floor_image: str | None, k3: bool = False, choose: 
         snaps = sorted(RAW.glob("snap_*.png"))
         if snaps:
             floor_image, fi = str(snaps[-1]), cv2.imread(str(snaps[-1]), cv2.IMREAD_GRAYSCALE)
-    pick = choose or ("k1k2k3p_free" if k3 else "k1k2_square")
+    pick = choose or ("k1k2k3p_free" if k3 else "k1k2_square_pc")
     out, table = None, {}
     for name, (label, flags) in CALIB_MODELS.items():
         c = calibrate([(k, g) for k, g in enumerate(frames)], every=1, flags=flags)
@@ -854,8 +855,8 @@ def main(argv=None) -> int:
     s.add_argument("--calib", required=True)
     s.add_argument("--out", required=True)
     s.add_argument("--seconds", type=float, default=3.0)
-    s.add_argument("--floor-size", type=float, default=0.15, help="床のマーカーの一辺 [m]（印刷を定規で確かめた値）")
-    s.add_argument("--robot-size", type=float, default=0.08)
+    s.add_argument("--floor-size", type=float, default=0.143, help="床のマーカーの黒い四角の一辺 [m]（定規の値。12/9 の印刷は 95 % で 143 mm）")
+    s.add_argument("--robot-size", type=float, default=0.076, help="背中のマーカーの一辺 [m]（12/9 の印刷が 95 % なら 76 mm。定規で確かめる）")
     s.add_argument("--robot-height", type=float, required=True, help="背中のマーカーの高さ [m]（四脚の初期姿勢で定規で測る）")
     s.add_argument("--check", action="append", default=[], help="メジャーで測った床のマーカーの中心どうしの距離 \"ID,ID,距離m\"（例 11,10,3.512）。"
                    "何回でも書ける。縮尺はこの値で決める（長い組を 2 つ、例えば下の左右と上の左右を測るのがよい）")

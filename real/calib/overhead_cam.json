@@ -1,0 +1,212 @@
+{
+ "K": [
+  [
+   824.2496902698425,
+   0.0,
+   959.5
+  ],
+  [
+   0.0,
+   824.2496902698425,
+   539.5
+  ],
+  [
+   0.0,
+   0.0,
+   1.0
+  ]
+ ],
+ "dist": [
+  -0.03840222134867478,
+  -0.00201353777981994,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "size": [
+  1920,
+  1080
+ ],
+ "rms_px": 0.532,
+ "frames": 60,
+ "model": "k1 k2、fx = fy、接線 0、主点は中心",
+ "model_key": "k1k2_square_pc",
+ "models": {
+  "k1k2_square": {
+   "label": "k1 k2、fx = fy、接線 0",
+   "rms_px": 0.49,
+   "floor_fit_px": 1.284,
+   "fx": 758.9,
+   "fy": 758.9,
+   "cx": 1015.1,
+   "cy": 462.8,
+   "dist": [
+    -0.0505,
+    0.0024,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "hfov_deg": 108.4
+  },
+  "k1k2p_square": {
+   "label": "k1 k2 p1 p2、fx = fy",
+   "rms_px": 0.488,
+   "floor_fit_px": 1.249,
+   "fx": 758.9,
+   "fy": 758.9,
+   "cx": 1010.5,
+   "cy": 451.8,
+   "dist": [
+    -0.0498,
+    0.0022,
+    -0.003,
+    -0.0012,
+    0.0
+   ],
+   "hfov_deg": 108.4
+  },
+  "k1k2p_free": {
+   "label": "k1 k2 p1 p2、fx と fy は別",
+   "rms_px": 0.486,
+   "floor_fit_px": 1.487,
+   "fx": 751.3,
+   "fy": 754.2,
+   "cx": 1009.9,
+   "cy": 446.5,
+   "dist": [
+    -0.0511,
+    0.0024,
+    -0.0033,
+    -0.0008,
+    0.0
+   ],
+   "hfov_deg": 109.2
+  },
+  "k1k2k3p_free": {
+   "label": "k1 k2 k3 p1 p2、fx と fy は別",
+   "rms_px": 0.474,
+   "floor_fit_px": 0.916,
+   "fx": 766.0,
+   "fy": 769.3,
+   "cx": 1008.6,
+   "cy": 448.4,
+   "dist": [
+    -0.0256,
+    -0.0167,
+    -0.0031,
+    -0.0006,
+    0.0045
+   ],
+   "hfov_deg": 107.2
+  },
+  "k1k2_square_pc": {
+   "label": "k1 k2、fx = fy、接線 0、主点は中心",
+   "rms_px": 0.532,
+   "floor_fit_px": 0.497,
+   "fx": 824.2,
+   "fy": 824.2,
+   "cx": 959.5,
+   "cy": 539.5,
+   "dist": [
+    -0.0384,
+    -0.002,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "hfov_deg": 102.4
+  }
+ },
+ "floor_image": "snap_20261209_213144.png",
+ "coverage": {
+  "grid": [
+   [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ]
+  ],
+  "cells": 48,
+  "of": 48,
+  "outer_frac": 1.0,
+  "missing_sides": []
+ },
+ "dev_info": [
+  "Driver Info:",
+  "\tDriver name      : uvcvideo",
+  "\tCard type        : USB Camera: USB Camera",
+  "\tBus info         : usb-0000:02:00.0-3.4",
+  "\tDriver version   : 7.0.14",
+  "\tCapabilities     : 0x84a00001"
+ ],
+ "v4l2": {
+  "exposure_100us": 83,
+  "gain": null,
+  "applied": {
+   "power_line_frequency": 2,
+   "auto_exposure": 1,
+   "exposure_time_absolute": 83,
+   "white_balance_automatic": 0,
+   "exposure_dynamic_framerate": 0
+  }
+ },
+ "frames_dir": [
+  "real/data/raw/auto_measure/calib_20261209_215227"
+ ]
+}
