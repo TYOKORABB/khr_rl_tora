@@ -86,6 +86,12 @@ def fix_settings(dev: str, exposure_100us: int | None = 83, gain: int | None = N
     return {"applied": applied, "now": {k: v.get("value") for k, v in after.items()}}
 
 
+def apply_from_calib(dev: str, calib: dict) -> dict:
+    """校正のときと同じ露出・ゲインに固定する（v4l2-ctl の設定はカメラを抜くと元に戻るので、使うたびに当て直す）"""
+    v = calib.get("v4l2", {})
+    return fix_settings(dev, v.get("exposure_100us", 83), v.get("gain"))
+
+
 # ---- カメラ（本物と偽物が同じ形: start / stop / latest） ----------------------------------------------------
 class Camera:
     """USB のカメラを別の流れで読み続け、最新のフレームを時刻付きで持つ。record_dir を渡すと録画し（H.264）、
@@ -107,7 +113,6 @@ class Camera:
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.size[0])
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.size[1])
         cap.set(cv2.CAP_PROP_FPS, self.fps)
-        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         ok, fr = cap.read()
         if not ok:
             raise RuntimeError("カメラから読めません")
@@ -409,6 +414,7 @@ def cmd_check(a) -> int:
 
 
 def cmd_calib(a) -> int:
+    st = fix_settings(a.dev, a.exposure, a.gain)
     cam = Camera(a.dev, (a.width, a.height), a.fps).start()
     try:
         subprocess.run(["spd-say", "-l", "ja", "校正の板を、いろいろな向きと場所で、ゆっくり動かしてください"], check=False)
@@ -416,8 +422,9 @@ def cmd_calib(a) -> int:
         frames = grab(cam, a.seconds, every=3)
     finally:
         cam.stop()
-    c = calibrate([(k, g) for k, g in enumerate(frames)], every=1)
+    c = calibrate([(k, g) for k, g in enumerate(frames)], every=max(1, len(frames) // 60))   # 多すぎると当てはめが遅いので 60 枚ほどに
     c["dev_info"] = v4l2(a.dev, "--info").strip().splitlines()[:6]
+    c["v4l2"] = {"exposure_100us": a.exposure, "gain": a.gain, "applied": st["applied"]}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(c, indent=1, ensure_ascii=False))
     W = c["size"][0]
@@ -428,6 +435,7 @@ def cmd_calib(a) -> int:
 def cmd_layout(a) -> int:
     calib = json.loads(Path(a.calib).read_text())
     K, dist = np.array(calib["K"]), np.array(calib["dist"])
+    apply_from_calib(a.dev, calib)
     cam = Camera(a.dev, tuple(calib["size"]), a.fps).start()
     try:
         frames = grab(cam, a.seconds)
@@ -532,6 +540,8 @@ def main(argv=None) -> int:
     s.add_argument("--gain", type=int, default=None)
     s = sp.choices["calib"]
     s.add_argument("--out", required=True)
+    s.add_argument("--exposure", type=int, default=83, help="露出 [100 µs]（83 = 8.3 ms、60 Hz の照明のちらつきにそろえた値）。layout と run も同じ値を使う")
+    s.add_argument("--gain", type=int, default=None)
     s.add_argument("--seconds", type=float, default=30.0)
     s = sp.choices["layout"]
     s.add_argument("--calib", required=True)

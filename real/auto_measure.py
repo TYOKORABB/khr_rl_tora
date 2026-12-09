@@ -34,7 +34,7 @@ import numpy as np
 from khr_common.paths import REPO_ROOT
 from real import walk_session as ws
 from real.auto_return import ReturnCfg, ReturnCtrl, unwrap_step, wrap
-from real.overhead_cam import RAW, Camera, FakeCamera, PoseEstimator, synthetic_setup, visible_area
+from real.overhead_cam import RAW, Camera, FakeCamera, PoseEstimator, apply_from_calib, synthetic_setup, visible_area
 
 # 方向: (指令の列, 始めの向き [deg], 見込みの移動（前, 左）[m], 名前)。見込みは 11/10 の目視とシミュから。2 回目からは前の回の平均を使う
 DIRS = {
@@ -573,6 +573,7 @@ def cmd_run(a) -> int:
     (out_dir).mkdir(parents=True, exist_ok=True)
     (out_dir / "layout.json").write_text(json.dumps(layout, ensure_ascii=False, indent=1) + "\n")
     est = PoseEstimator(calib, layout)
+    apply_from_calib(a.dev, calib)
     cam = Camera(a.dev, tuple(calib["size"]), a.fps, record_dir=raw_dir).start()
     robot = WalkSessionRobot(raw_dir / "serve.log", a.exp, a.ckpt, a.max_minutes)
     try:
