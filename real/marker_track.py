@@ -128,7 +128,8 @@ def calibrate(frames, every: int = 5, flags: int = 0) -> dict:
         obj.append(o); img.append(i); used += 1
     if used < 10:
         raise SystemExit(f"[error] 板が写ったフレームが {used} 枚しかない（10 枚以上要る）")
-    rms, K, dist, _, _ = cv2.calibrateCamera(obj, img, size, None, None, flags=flags)
+    K0 = np.eye(3) if flags & cv2.CALIB_FIX_ASPECT_RATIO else None         # fx/fy = 1（四角い画素）にそろえる
+    rms, K, dist, _, _ = cv2.calibrateCamera(obj, img, size, K0, None, flags=flags)
     return {"K": K.tolist(), "dist": dist.ravel().tolist(), "size": list(size), "rms_px": round(float(rms), 3), "frames": used}
 
 

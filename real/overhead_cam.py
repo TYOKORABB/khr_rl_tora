@@ -363,6 +363,109 @@ def visible_area(est: PoseEstimator, margin_m: float = 0.0) -> list[list[float]]
 
 
 # ---- コマンド -------------------------------------------------------------------------------------------
+_OJT: list = []
+
+
+def say_ja(text: str, quiet: bool = False):
+    """日本語の声（speech-dispatcher に openjtalk があればそれを使う。espeak-ng は漢字を読めない）。待たない。"""
+    print(f"[声] {text}", flush=True)
+    if quiet:
+        return
+    if not _OJT:
+        import shutil                                                     # 12/9: sd_openjtalk のモジュールはあっても、open_jtalk 本体がないと黙る
+        _OJT.append(shutil.which("open_jtalk") is not None)
+    subprocess.Popen(["spd-say", "-l", "ja"] + (["-o", "openjtalk"] if _OJT[0] else []) + [text],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def _ring(ny: int, nx: int) -> np.ndarray:
+    r = np.ones((ny, nx), bool); r[1:-1, 1:-1] = False
+    return r
+
+
+def _missing_sides(cov: np.ndarray, thr: float = 0.6) -> list[str]:
+    ny, nx = cov.shape
+    sides = {"上": cov[0, :], "下": cov[-1, :], "左": cov[:, 0], "右": cov[:, -1],
+             "真ん中": cov[ny // 2 - 1:ny // 2 + 1, nx // 2 - 2:nx // 2 + 2].ravel()}
+    return [k for k, v in sides.items() if v.mean() < thr]
+
+
+def capture_calib(cam, min_s: float, max_s: float, say=say_ja, preview: bool = False, nx: int = 8, ny: int = 6,
+                  outer_goal: float = 0.8):
+    """校正の板を写しながら、角が入ったます目（nx × ny）を数える。min_s を過ぎて外周が outer_goal に届いたら終わる（max_s で打ち切り）。
+    12 秒を過ぎたら 8 秒ごとに、まだ写っていない縁を声で言う（板を持つ人から画面が見えなくてもよいように）。
+    返すのは、板が見えた（角 12 個以上）フレームとその角が入ったます目の組の列。数えた範囲と校正に使うフレームを一致させるため。"""
+    chd = ARUCO.CharucoDetector(charuco_board())
+    cov = np.zeros((ny, nx), bool)
+    ring = _ring(ny, nx)
+    hits, last, t0 = [], -1, time.monotonic()
+    last_det, last_say = 0.0, t0
+    win = "calib (q / Esc)"
+    while True:
+        now = time.monotonic()
+        el = now - t0
+        if (el >= min_s and cov[ring].mean() >= outer_goal and "真ん中" not in _missing_sides(cov)) or el >= max_s:
+            break
+        lt = cam.latest()
+        if lt is None or lt[2] == last:
+            time.sleep(0.003)
+            continue
+        last = lt[2]
+        g = lt[1]
+        cc = None
+        if now - last_det >= 0.25:
+            last_det = now
+            cc, ci, _, _ = chd.detectBoard(g)
+            if cc is not None and ci is not None and len(ci) >= 12:
+                Hh, Ww = g.shape[:2]
+                cells = {(min(ny - 1, int(v / Hh * ny)), min(nx - 1, int(u / Ww * nx))) for u, v in cc.reshape(-1, 2)}
+                for rc in cells:
+                    cov[rc] = True
+                hits.append((g, cells))
+            else:
+                cc = None
+        if el >= 12 and now - last_say >= 8:
+            miss = _missing_sides(cov)
+            if miss:
+                say("まだ、" + "と".join(miss) + "です")
+            last_say = now
+        if preview:
+            Hh, Ww = g.shape[:2]
+            img = cv2.cvtColor(g, cv2.COLOR_GRAY2BGR)
+            over = img.copy()
+            for r in range(ny):
+                for c in range(nx):
+                    if cov[r, c]:
+                        cv2.rectangle(over, (c * Ww // nx, r * Hh // ny), ((c + 1) * Ww // nx, (r + 1) * Hh // ny), (0, 200, 0), -1)
+            img = cv2.addWeighted(over, 0.3, img, 0.7, 0)
+            for c in range(1, nx):
+                cv2.line(img, (c * Ww // nx, 0), (c * Ww // nx, Hh), (0, 120, 0), 1)
+            for r in range(1, ny):
+                cv2.line(img, (0, r * Hh // ny), (Ww, r * Hh // ny), (0, 120, 0), 1)
+            if cc is not None:
+                for u, v in cc.reshape(-1, 2):
+                    cv2.circle(img, (int(u), int(v)), 5, (0, 0, 255), -1)
+            cv2.putText(img, f"{el:4.0f} s  outer {cov[ring].mean() * 100:3.0f} %", (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.4, (0, 0, 255), 3)
+            cv2.imshow(win, cv2.resize(img, (Ww // 2, Hh // 2)))
+            if cv2.waitKey(1) & 0xFF in (ord("q"), 27):
+                break
+    if preview:
+        cv2.destroyWindow(win)
+    return hits, cov, el
+
+
+def select_calib_frames(hits: list, n: int = 60) -> list:
+    """新しいます目を埋めるフレームを先に全部とり、残りは時間に沿って等間隔に足して n 枚にする（多すぎると当てはめが遅い）。"""
+    seen, first, rest = set(), [], []
+    for k, (g, cells) in enumerate(hits):
+        (first if cells - seen else rest).append(k)
+        seen |= cells
+    extra = max(0, n - len(first))
+    if extra and rest:
+        first += [rest[int(i)] for i in np.linspace(0, len(rest) - 1, min(extra, len(rest)))]
+    return [hits[k][0] for k in sorted(set(first))]
+
+
 def board_coverage(frames, nx: int = 8, ny: int = 6) -> dict:
     """校正の板の角が画面のどこまで写ったか。nx × ny のます目のうち、角が入ったます目。外周のます目が埋まっているかが大事
     （12/9 の合成の試験: 板が真ん中だけだと、係数 5 つのゆがみの式は画面の縁で床の上 57 cm も外れた。k3 を固定しても 13 mm）。"""
@@ -488,35 +591,117 @@ def cmd_preview(a) -> int:
     return 0
 
 
+CALIB_MODELS = {
+    # 12/9 21:40 の 1 回目の校正（板が真ん中を通らなかった）で、制約なしの式は fx と fy が 1 % 違い、床のマーカーへの当てはまりが 1.1 px と悪かった。
+    # 四角い画素（fx = fy）と接線のゆがみ 0 は Web カメラではまず成り立つので、既定はこれ（12/9 の写真の当てはめでも k1・k2 で 0.23 px）
+    "k1k2_square": ("k1 k2、fx = fy、接線 0", cv2.CALIB_FIX_K3 | cv2.CALIB_FIX_ASPECT_RATIO | cv2.CALIB_ZERO_TANGENT_DIST),
+    "k1k2p_square": ("k1 k2 p1 p2、fx = fy", cv2.CALIB_FIX_K3 | cv2.CALIB_FIX_ASPECT_RATIO),
+    "k1k2p_free": ("k1 k2 p1 p2、fx と fy は別", cv2.CALIB_FIX_K3),
+    "k1k2k3p_free": ("k1 k2 k3 p1 p2、fx と fy は別", 0),
+    "k1k2_square_pc": ("k1 k2、fx = fy、接線 0、主点は中心", cv2.CALIB_FIX_K3 | cv2.CALIB_FIX_ASPECT_RATIO | cv2.CALIB_ZERO_TANGENT_DIST | cv2.CALIB_FIX_PRINCIPAL_POINT),
+}
+
+
+def floor_fit_rms(floor_img, K, dist) -> float | None:
+    """床のマーカーの写真 1 枚に、校正の値で配置を当てはめたときの残り [px]。床のマーカーは画面の縁にあるので、縁の校正の確かめになる
+    （正方形・同じ平面・一辺 150 mm を満たすはず）。カメラの位置は自由に当てはめるので、写真はカメラを付け直す前のものでもよい。"""
+    if floor_img is None:
+        return None
+    try:
+        return float(estimate_layout([floor_img], np.asarray(K), np.asarray(dist), 0.15)["fit_rms_px"])
+    except Exception:
+        return None
+
+
+def fit_calib_models(frames, floor_image: str | None, k3: bool = False, choose: str | None = None) -> dict:
+    """同じフレームに式をいくつか当てはめ、床のマーカーで確かめる。採るのは choose（なければ既定の k1k2_square、--k3 なら k1k2k3p_free）。"""
+    fi = None
+    if floor_image:
+        fi = cv2.imread(str(floor_image), cv2.IMREAD_GRAYSCALE)
+    else:
+        snaps = sorted(RAW.glob("snap_*.png"))
+        if snaps:
+            floor_image, fi = str(snaps[-1]), cv2.imread(str(snaps[-1]), cv2.IMREAD_GRAYSCALE)
+    pick = choose or ("k1k2k3p_free" if k3 else "k1k2_square")
+    out, table = None, {}
+    for name, (label, flags) in CALIB_MODELS.items():
+        c = calibrate([(k, g) for k, g in enumerate(frames)], every=1, flags=flags)
+        fr = floor_fit_rms(fi, c["K"], c["dist"])
+        W = c["size"][0]
+        xn = cv2.undistortPoints(np.array([[[0.0, (c["size"][1] - 1) / 2]], [[W - 1.0, (c["size"][1] - 1) / 2]]]), np.array(c["K"]), np.array(c["dist"])).reshape(2, 2)
+        hfov = math.degrees(math.atan(-xn[0, 0]) + math.atan(xn[1, 0]))
+        table[name] = {"label": label, "rms_px": c["rms_px"], "floor_fit_px": None if fr is None else round(fr, 3),
+                       "fx": round(c["K"][0][0], 1), "fy": round(c["K"][1][1], 1), "cx": round(c["K"][0][2], 1), "cy": round(c["K"][1][2], 1),
+                       "dist": [round(v, 4) for v in c["dist"]], "hfov_deg": round(hfov, 1)}
+        print(f"[fit ] {'→' if name == pick else ' '} {label:22s} 板 {c['rms_px']:.3f} px・床のマーカー {'-' if fr is None else f'{fr:.3f}'} px、"
+              f"f {c['K'][0][0]:.1f}/{c['K'][1][1]:.1f}、主点 ({c['K'][0][2]:.0f}, {c['K'][1][2]:.0f})、k {np.round(c['dist'][:2], 4).tolist()}、横の画角 {hfov:.1f}°", flush=True)
+        if name == pick:
+            out = c
+    out["model"] = CALIB_MODELS[pick][0]
+    out["model_key"] = pick
+    out["models"] = table
+    out["floor_image"] = None if floor_image is None else Path(floor_image).name
+    out["coverage"] = board_coverage(frames)
+    return out
+
+
+def cmd_calib_refit(a) -> int:
+    """残したフレームで当てはめ直す（式を変える・床のマーカーで確かめ直す）"""
+    fdir = Path(a.frames_dir)
+    frames = [cv2.imread(str(f), cv2.IMREAD_GRAYSCALE) for f in sorted(fdir.glob("*.png"))]
+    if a.add_dir:
+        for d in a.add_dir:
+            frames += [cv2.imread(str(f), cv2.IMREAD_GRAYSCALE) for f in sorted(Path(d).glob("*.png"))]
+    c = fit_calib_models(frames, a.floor_image, choose=a.model)
+    old = json.loads(Path(a.out).read_text()) if Path(a.out).exists() else {}
+    for k in ("dev_info", "v4l2"):
+        if k in old:
+            c[k] = old[k]
+    c["frames_dir"] = [str(fdir)] + list(a.add_dir or [])
+    Path(a.out).write_text(json.dumps(c, indent=1, ensure_ascii=False))
+    print(f"[ok  ] {c['model']} を採った → {a.out}")
+    return 0
+
+
 def cmd_calib(a) -> int:
     st = fix_settings(a.dev, a.exposure, a.gain)
     cam = Camera(a.dev, (a.width, a.height), a.fps).start()
-    sayj = lambda t: subprocess.Popen(["spd-say", "-l", "ja", t], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    sayj = lambda t: say_ja(t, a.quiet)
     try:
         if a.wait_s > 0:
-            sayj(f"{a.wait_s:.0f} 秒後に始めます。板をカメラに向けて構えてください")
-            print(f"[info] {a.wait_s:.0f} 秒後に始める", flush=True)
+            sayj(f"{a.wait_s:.0f}秒後に始めます。板をカメラに向けて構えてください")
             time.sleep(a.wait_s)
-        sayj("始めます。板をいろいろな場所と傾きで、ゆっくり動かしてください")
-        print(f"[info] {a.seconds:.0f} 秒、校正の板（ChArUco）を画面のいろいろな場所・傾きでゆっくり動かす", flush=True)
-        frames = grab(cam, a.seconds, every=3)
-        sayj("終わりました")
+        sayj("始めます。板を、真ん中と縁と隅に、近くと遠くで、傾けながら、ゆっくり動かしてください")
+        print(f"[info] {a.seconds:.0f} 秒以上、外周のます目が 8 割うまるまで（{a.max_seconds:.0f} 秒で打ち切り）", flush=True)
+        hits, cov_live, el = capture_calib(cam, a.seconds, a.max_seconds, sayj, a.preview)
+        miss = _missing_sides(cov_live)
+        sayj("終わりました。" + ("縁まで写りました" if cov_live[_ring(*cov_live.shape)].mean() >= 0.75 else "まだ、" + "と".join(miss or ["隅"]) + "が足りません"))
+        print(f"[info] {el:.0f} 秒で終えた", flush=True)
     finally:
         cam.stop()
-    frames = frames[::max(1, len(frames) // 60)]                       # 多すぎると当てはめが遅いので 60 枚ほどに
-    cover = board_coverage(frames)
-    # ゆがみは k1・k2・p1・p2（k3 は固定）が既定。12/9 の写真の当てはめで k3 は要らず、板が縁まで届かないときの外れが小さい
-    c = calibrate([(k, g) for k, g in enumerate(frames)], every=1, flags=0 if a.k3 else cv2.CALIB_FIX_K3)
-    c["model"] = "k1 k2 p1 p2 k3" if a.k3 else "k1 k2 p1 p2（k3 = 0 固定）"
-    c["coverage"] = cover
+    if len(hits) < 10:
+        raise SystemExit(f"[error] 板が写ったフレームが {len(hits)} 枚しかない（10 枚以上要る）。明るさと板の向きを確かめる")
+    frames = select_calib_frames(hits, 60)
+    stamp = time.strftime("%Y%m%d_%H%M%S")
+    fdir = RAW / f"calib_{stamp}"                                      # 写したフレームを残す（git に入れない）。calib-refit で当てはめ直せる
+    fdir.mkdir(parents=True, exist_ok=True)
+    for k, g in enumerate(frames):
+        cv2.imwrite(str(fdir / f"{k:03d}.png"), g)
+    print(f"[info] 校正に使うフレーム {len(frames)} 枚 → {fdir}", flush=True)
+    c = fit_calib_models(frames, a.floor_image, a.k3)
+    c["frames_dir"] = str(fdir.relative_to(REPO_ROOT)) if fdir.is_relative_to(REPO_ROOT) else str(fdir)
+    cover = c["coverage"]
     c["dev_info"] = v4l2(a.dev, "--info").strip().splitlines()[:6]
     c["v4l2"] = {"exposure_100us": a.exposure, "gain": a.gain, "applied": st["applied"]}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(c, indent=1, ensure_ascii=False))
     W = c["size"][0]
     xn = cv2.undistortPoints(np.array([[[0.0, (c["size"][1] - 1) / 2]], [[W - 1.0, (c["size"][1] - 1) / 2]]]), np.array(c["K"]), np.array(c["dist"])).reshape(2, 2)
-    print(f"[ok  ] 再投影誤差 {c['rms_px']} px（{c['frames']} 枚）、横の画角 {math.degrees(math.atan(-xn[0, 0]) + math.atan(xn[1, 0])):.1f}°、"
+    fl = c["models"][c["model_key"]]["floor_fit_px"]
+    print(f"[ok  ] {c['model']}: 再投影誤差 {c['rms_px']} px（{c['frames']} 枚）、床のマーカー {fl} px、横の画角 {math.degrees(math.atan(-xn[0, 0]) + math.atan(xn[1, 0])):.1f}°、"
           f"板が写ったます目 {cover['cells']}/{cover['of']}（外周 {cover['outer_frac'] * 100:.0f} %）→ {a.out}")
+    if fl is not None and fl > 0.5:
+        print("[warn] 床のマーカーへの当てはまりが 0.5 px より悪い。板を真ん中・縁・隅に、近く（レンズから 0.5 m）と遠く（1 m）で、±30〜45° 傾けて写し直す")
     for row in cover["grid"]:
         print("       " + " ".join("■" if v else "・" for v in row))
     if cover["outer_frac"] < 0.75:
@@ -630,7 +815,7 @@ def cmd_selftest(a) -> int:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = p.add_subparsers(dest="cmd", required=True)
-    for name in ("check", "preview", "calib", "layout"):
+    for name in ("check", "preview", "calib", "calib-refit", "layout"):
         s = sp.add_parser(name)
         s.add_argument("--dev", default="/dev/video0")
         s.add_argument("--fps", type=int, default=30)
@@ -651,10 +836,20 @@ def main(argv=None) -> int:
     s = sp.choices["calib"]
     s.add_argument("--out", required=True)
     s.add_argument("--k3", action="store_true", help="ゆがみの k3 も当てはめる（既定は 0 に固定）")
+    s.add_argument("--max-seconds", type=float, default=90.0, help="外周がうまらなくても、この秒数で打ち切る")
+    s.add_argument("--preview", action="store_true", help="写しながら、板の角が入ったます目を画面に出す")
+    s.add_argument("--quiet", action="store_true", help="声を出さない")
+    s.add_argument("--floor-image", default=None, help="確かめに使う床のマーカーの写真（既定は real/data/raw/auto_measure の最新の snap_*.png）")
     s.add_argument("--exposure", type=int, default=83, help="露出 [100 µs]（83 = 8.3 ms、60 Hz の照明のちらつきにそろえた値）。layout と run も同じ値を使う")
     s.add_argument("--wait-s", type=float, default=10.0, help="始める前に待つ秒数（板を構える時間）")
     s.add_argument("--gain", type=int, default=None)
     s.add_argument("--seconds", type=float, default=30.0)
+    s = sp.choices["calib-refit"]
+    s.add_argument("--frames-dir", required=True)
+    s.add_argument("--add-dir", action="append", default=[], help="ほかの回のフレームも足す")
+    s.add_argument("--out", required=True)
+    s.add_argument("--model", default=None, choices=list(CALIB_MODELS))
+    s.add_argument("--floor-image", default=None)
     s = sp.choices["layout"]
     s.add_argument("--calib", required=True)
     s.add_argument("--out", required=True)
@@ -667,7 +862,8 @@ def main(argv=None) -> int:
     s.add_argument("--no-tape-scale", action="store_true", help="メジャーの値は比べるだけにして、縮尺は印刷の大きさで決める")
     sp.add_parser("selftest")
     a = p.parse_args(argv)
-    return {"check": cmd_check, "preview": cmd_preview, "calib": cmd_calib, "layout": cmd_layout, "selftest": cmd_selftest}[a.cmd](a)
+    return {"check": cmd_check, "preview": cmd_preview, "calib": cmd_calib, "calib-refit": cmd_calib_refit, "layout": cmd_layout,
+            "selftest": cmd_selftest}[a.cmd](a)
 
 
 if __name__ == "__main__":

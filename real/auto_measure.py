@@ -34,7 +34,7 @@ import numpy as np
 from khr_common.paths import REPO_ROOT
 from real import walk_session as ws
 from real.auto_return import ReturnCfg, ReturnCtrl, unwrap_step, wrap
-from real.overhead_cam import RAW, Camera, FakeCamera, PoseEstimator, apply_from_calib, synthetic_setup, visible_area
+from real.overhead_cam import RAW, Camera, FakeCamera, PoseEstimator, apply_from_calib, say_ja, synthetic_setup, visible_area
 
 # 方向: (指令の列, 始めの向き [deg], 見込みの移動（前, 左）[m], 名前)。見込みは 11/10 の目視とシミュから。2 回目からは前の回の平均を使う
 DIRS = {
@@ -49,9 +49,7 @@ ORDER = ["forward", "backward", "left", "right", "turn_left", "turn_right"]
 
 
 def say(text: str, quiet: bool = False):
-    print(f"[声] {text}", flush=True)
-    if not quiet:
-        subprocess.Popen(["spd-say", "-l", "ja", text], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    say_ja(text, quiet)                                                  # openjtalk があればそれで読む（overhead_cam）
 
 
 # ---- 位置の履歴 -----------------------------------------------------------------------------------------
