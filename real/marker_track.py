@@ -114,7 +114,7 @@ def video_frames(path: str, fps: float, max_w: int = 1920):
 
 
 # ---- カメラの校正 ----------------------------------------------------------------------------------
-def calibrate(frames, every: int = 5) -> dict:
+def calibrate(frames, every: int = 5, flags: int = 0) -> dict:
     det = ARUCO.CharucoDetector(charuco_board())
     obj, img, size, used = [], [], None, 0
     for k, (t, g) in enumerate(frames):
@@ -128,7 +128,7 @@ def calibrate(frames, every: int = 5) -> dict:
         obj.append(o); img.append(i); used += 1
     if used < 10:
         raise SystemExit(f"[error] 板が写ったフレームが {used} 枚しかない（10 枚以上要る）")
-    rms, K, dist, _, _ = cv2.calibrateCamera(obj, img, size, None, None)
+    rms, K, dist, _, _ = cv2.calibrateCamera(obj, img, size, None, None, flags=flags)
     return {"K": K.tolist(), "dist": dist.ravel().tolist(), "size": list(size), "rms_px": round(float(rms), 3), "frames": used}
 
 

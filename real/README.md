@@ -26,6 +26,7 @@
 | `servo_jog.py` | サーボ 1 個だけに電源を入れ、今の角度から小さく（既定 ±5°、上限 10°、機体を宙に浮かせたときだけ `--large` で 30° まで）1 往復させる動作確認。追従誤差と遅れを記録。ずれが `--abort-deg`（既定 2°）を 0.3 s 超えたら脱力 |
 | `marker_track.py` | 歩行の測り直し（11/20、`experiments/real/session7_plan.md`）: 上から撮った動画のマーカー（機体の背中 ID 0、床 ID 10〜15、DICT_4X4_50）で機体の位置・向き・速度を床の座標で求める。`sheets`（印刷用 → `media/markers/`、git に入れない）、`calib`（ChArUco の板の動画からカメラの内部パラメータ）、`track`、`runs`（止まった区間で区切って 1 回ごとの進んだ距離・横のずれ・向きの変化・一定の速さ）、`selftest`（合成画像: 距離 0.3 mm・横 0.7 mm・向き 0.18° の誤差）。背中のマーカーの高さは定規で測って LAYOUT に書く（画像からの推定は 1〜2 cm 偏る） |
 | `overhead_cam.py` | 測定の自動化（12/9、`experiments/real/auto_measure/PLAN.md`）: 真上の USB の Web カメラ。`check`（型・形式・fps・明るさ・ピント・写ったマーカー、`--fix` で露出・ピント・白のつり合いを固定）、`calib`（校正の板）、`layout`（床のマーカーの位置とカメラの高さ・傾きを動画から当てはめる、メジャーの代わり）、`selftest`（合成画像）。部品: 録画しながら最新のフレームを時刻付きで持つ `Camera`、試験用の `FakeCamera`、位置と向きの `PoseEstimator` |
+| `overhead_cam_sim.py` | 測定の自動化（12/9 夜）: 合成の画像で、手で持った板の校正 → 床のマーカーの配置の推定 → 機体の移動量を通して確かめる。真のカメラは 12/9 の写真から当てはめた TC-MC100 の値。結果は `experiments/real/auto_measure/overhead_sim_check.json` |
 | `auto_return.py` | 測定の自動化（12/9）: カメラで見た位置と向きから、始めの位置へ歩いて戻る指令を作る制御（Genesis に依存しない。`sysid/return_sim.py` で確かめた） |
 | `auto_measure.py` | 測定の自動化（12/9）: `run` で serve を子プロセスで動かし、6 方向 × 5 巡を通す（戻る → 止まって始めの位置 → 指令の列 → 止まって終わりの位置、自動の無効の判定、転倒のあとは本人の合図で続ける）。`report`（表・軌跡の図・README の下書き）、`selftest`（偽の機体と偽のカメラで通す） |
 | `step_response.py` | E1-lite（計画書 §5.3）: 胴体を台に固定し、全関節 0° を保ったまま代表の関節を段差状に動かして、遅れ・立ち上がり・行き過ぎ・2 次の遅れの当てはめを記録。`selftest` は偽の ESP32 で動作確認。学習環境のモデルでの同じ計算は `sysid/step_sim.py` |

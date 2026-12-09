@@ -1,0 +1,879 @@
+{
+ "true_camera": {
+  "h_m": 1.5,
+  "f_px": 761.6,
+  "k": [
+   -0.0282,
+   -0.0015
+  ],
+  "tilt_deg": [
+   0.02,
+   -2.11
+  ]
+ },
+ "calib": {
+  "full_5": {
+   "rms_px": 0.098,
+   "frames": 57,
+   "f": 763.2,
+   "dist": [
+    -0.0278,
+    -0.0017,
+    -0.0002,
+    -0.0001,
+    0.0
+   ],
+   "ray_err_mm": {
+    "center": 2.51,
+    "edge": 3.93,
+    "corner": 4.53,
+    "scale": 1.0026
+   }
+  },
+  "full_fixk3": {
+   "rms_px": 0.098,
+   "frames": 57,
+   "f": 763.2,
+   "dist": [
+    -0.028,
+    -0.0016,
+    -0.0002,
+    -0.0001,
+    0.0
+   ],
+   "ray_err_mm": {
+    "center": 2.53,
+    "edge": 3.91,
+    "corner": 4.41,
+    "scale": 1.00254
+   }
+  },
+  "center_5": {
+   "rms_px": 0.14,
+   "frames": 58,
+   "f": 761.9,
+   "dist": [
+    -0.028,
+    -0.0066,
+    0.0004,
+    -0.0,
+    0.0067
+   ],
+   "ray_err_mm": {
+    "center": 18.86,
+    "edge": 83.37,
+    "corner": 113.82,
+    "scale": 1.0113
+   }
+  },
+  "center_fixk3": {
+   "rms_px": 0.14,
+   "frames": 58,
+   "f": 762.2,
+   "dist": [
+    -0.0305,
+    0.001,
+    0.0004,
+    -0.0,
+    0.0
+   ],
+   "ray_err_mm": {
+    "center": 8.6,
+    "edge": 22.89,
+    "corner": 29.98,
+    "scale": 1.00283
+   }
+  }
+ },
+ "moves": {
+  "full_fixk3+tape": {
+   "layout_fit_rms_px": 0.082,
+   "layout_res_max_mm": 0.6,
+   "cam_height_m": 1.5043,
+   "cam_tilt_deg": [
+    -0.014,
+    -2.116
+   ],
+   "cases": {
+    "ruler_ok:前進 1.2 m・真ん中": {
+     "true": [
+      1.2,
+      0.03,
+      -4.0
+     ],
+     "err_along_mm": 0.3,
+     "err_lateral_mm": -1.8,
+     "err_heading_deg": -0.26
+    },
+    "ruler_ok:前進 1.2 m・上の縁": {
+     "true": [
+      1.2,
+      0.0,
+      0.0
+     ],
+     "err_along_mm": 0.7,
+     "err_lateral_mm": -0.5,
+     "err_heading_deg": -0.21
+    },
+    "ruler_ok:前進 1.2 m・下の縁": {
+     "true": [
+      1.2,
+      0.0,
+      0.0
+     ],
+     "err_along_mm": 0.8,
+     "err_lateral_mm": 1.5,
+     "err_heading_deg": -0.03
+    },
+    "ruler_ok:後退 1.0 m・右寄り": {
+     "true": [
+      -1.0,
+      -0.05,
+      3.0
+     ],
+     "err_along_mm": -0.6,
+     "err_lateral_mm": 3.2,
+     "err_heading_deg": -0.02
+    },
+    "ruler_ok:左へ 0.6 m（頭は +y）": {
+     "true": [
+      0.04,
+      0.6,
+      2.8648
+     ],
+     "err_along_mm": -0.2,
+     "err_lateral_mm": 0.7,
+     "err_heading_deg": -0.11
+    },
+    "ruler_ok:旋回 90°・真ん中": {
+     "true": [
+      0.02,
+      -0.01,
+      90.0
+     ],
+     "err_along_mm": 0.2,
+     "err_lateral_mm": -0.0,
+     "err_heading_deg": 0.0
+    },
+    "ruler_ok:旋回 90°・右上の隅": {
+     "true": [
+      -0.02,
+      0.02,
+      90.0
+     ],
+     "err_along_mm": 0.5,
+     "err_lateral_mm": -0.4,
+     "err_heading_deg": 0.09
+    },
+    "ruler_+5mm:前進 1.2 m・真ん中": {
+     "true": [
+      1.2,
+      0.03,
+      -4.0
+     ],
+     "err_along_mm": -4.3,
+     "err_lateral_mm": -1.4,
+     "err_heading_deg": -0.21
+    },
+    "ruler_+5mm:前進 1.2 m・上の縁": {
+     "true": [
+      1.2,
+      0.0,
+      0.0
+     ],
+     "err_along_mm": -3.9,
+     "err_lateral_mm": 0.1,
+     "err_heading_deg": -0.12
+    },
+    "ruler_+5mm:前進 1.2 m・下の縁": {
+     "true": [
+      1.2,
+      0.0,
+      0.0
+     ],
+     "err_along_mm": -3.8,
+     "err_lateral_mm": 0.6,
+     "err_heading_deg": -0.07
+    },
+    "ruler_+5mm:後退 1.0 m・右寄り": {
+     "true": [
+      -1.0,
+      -0.05,
+      3.0
+     ],
+     "err_along_mm": 3.3,
+     "err_lateral_mm": 3.3,
+     "err_heading_deg": -0.0
+    },
+    "ruler_+5mm:左へ 0.6 m（頭は +y）": {
+     "true": [
+      0.04,
+      0.6,
+      2.8648
+     ],
+     "err_along_mm": -0.8,
+     "err_lateral_mm": -1.6,
+     "err_heading_deg": -0.07
+    },
+    "ruler_+5mm:旋回 90°・真ん中": {
+     "true": [
+      0.02,
+      -0.01,
+      90.0
+     ],
+     "err_along_mm": 0.1,
+     "err_lateral_mm": 0.0,
+     "err_heading_deg": 0.06
+    },
+    "ruler_+5mm:旋回 90°・右上の隅": {
+     "true": [
+      -0.02,
+      0.02,
+      90.0
+     ],
+     "err_along_mm": 0.5,
+     "err_lateral_mm": -0.5,
+     "err_heading_deg": 0.11
+    }
+   },
+   "worst_ruler_ok": {
+    "along_mm": 0.8,
+    "lateral_mm": 3.2,
+    "heading_deg": 0.26
+   },
+   "worst_ruler_+5mm": {
+    "along_mm": 4.3,
+    "lateral_mm": 3.3,
+    "heading_deg": 0.21
+   }
+  },
+  "full_fixk3+print": {
+   "layout_fit_rms_px": 0.082,
+   "layout_res_max_mm": 10.47,
+   "cam_height_m": 1.5119,
+   "cam_tilt_deg": [
+    -0.014,
+    -2.116
+   ],
+   "cases": {
+    "ruler_ok:前進 1.2 m・真ん中": {
+     "true": [
+      1.2,
+      0.03,
+      -4.0
+     ],
+     "err_along_mm": 7.2,
+     "err_lateral_mm": -0.8,
+     "err_heading_deg": -0.22
+    },
+    "ruler_ok:前進 1.2 m・上の縁": {
+     "true": [
+      1.2,
+      0.0,
+      0.0
+     ],
+     "err_along_mm": 7.7,
+     "err_lateral_mm": -0.7,
+     "err_heading_deg": -0.19
+    },
+    "ruler_ok:前進 1.2 m・下の縁": {
+     "true": [
+      1.2,
+      0.0,
+      0.0
+     ],
+     "err_along_mm": 7.9,
+     "err_lateral_mm": 1.3,
+     "err_heading_deg": -0.05
+    },
+    "ruler_ok:後退 1.0 m・右寄り": {
+     "true": [
+      -1.0,
+      -0.05,
+      3.0
+     ],
+     "err_along_mm": -6.4,
+     "err_lateral_mm": 2.2,
+     "err_heading_deg": -0.01
+    },
+    "ruler_ok:左へ 0.6 m（頭は +y）": {
+     "true": [
+      0.04,
+      0.6,
+      2.8648
+     ],
+     "err_along_mm": -0.5,
+     "err_lateral_mm": 4.2,
+     "err_heading_deg": -0.05
+    },
+    "ruler_ok:旋回 90°・真ん中": {
+     "true": [
+      0.02,
+      -0.01,
+      90.0
+     ],
+     "err_along_mm": 0.3,
+     "err_lateral_mm": -0.1,
+     "err_heading_deg": -0.04
+    },
+    "ruler_ok:旋回 90°・右上の隅": {
+     "true": [
+      -0.02,
+      0.02,
+      90.0
+     ],
+     "err_along_mm": 0.3,
+     "err_lateral_mm": -0.4,
+     "err_heading_deg": 0.06
+    }
+   },
+   "worst_ruler_ok": {
+    "along_mm": 7.9,
+    "lateral_mm": 4.2,
+    "heading_deg": 0.22
+   }
+  },
+  "full_5+tape": {
+   "layout_fit_rms_px": 0.082,
+   "layout_res_max_mm": 0.64,
+   "cam_height_m": 1.5044,
+   "cam_tilt_deg": [
+    -0.016,
+    -2.115
+   ],
+   "cases": {
+    "ruler_ok:前進 1.2 m・真ん中": {
+     "true": [
+      1.2,
+      0.03,
+      -4.0
+     ],
+     "err_along_mm": 0.3,
+     "err_lateral_mm": -2.1,
+     "err_heading_deg": -0.3
+    },
+    "ruler_ok:前進 1.2 m・上の縁": {
+     "true": [
+      1.2,
+      0.0,
+      0.0
+     ],
+     "err_along_mm": 0.8,
+     "err_lateral_mm": 0.5,
+     "err_heading_deg": -0.11
+    },
+    "ruler_ok:前進 1.2 m・下の縁": {
+     "true": [
+      1.2,
+      0.0,
+      0.0
+     ],
+     "err_along_mm": 0.8,
+     "err_lateral_mm": 1.4,
+     "err_heading_deg": -0.03
+    },
+    "ruler_ok:後退 1.0 m・右寄り": {
+     "true": [
+      -1.0,
+      -0.05,
+      3.0
+     ],
+     "err_along_mm": -0.6,
+     "err_lateral_mm": 2.8,
+     "err_heading_deg": 0.02
+    },
+    "ruler_ok:左へ 0.6 m（頭は +y）": {
+     "true": [
+      0.04,
+      0.6,
+      2.8648
+     ],
+     "err_along_mm": -0.5,
+     "err_lateral_mm": 0.7,
+     "err_heading_deg": -0.07
+    },
+    "ruler_ok:旋回 90°・真ん中": {
+     "true": [
+      0.02,
+      -0.01,
+      90.0
+     ],
+     "err_along_mm": 0.2,
+     "err_lateral_mm": 0.0,
+     "err_heading_deg": 0.03
+    },
+    "ruler_ok:旋回 90°・右上の隅": {
+     "true": [
+      -0.02,
+      0.02,
+      90.0
+     ],
+     "err_along_mm": 0.5,
+     "err_lateral_mm": -0.4,
+     "err_heading_deg": 0.07
+    }
+   },
+   "worst_ruler_ok": {
+    "along_mm": 0.8,
+    "lateral_mm": 2.8,
+    "heading_deg": 0.3
+   }
+  },
+  "full_5+print": {
+   "layout_fit_rms_px": 0.082,
+   "layout_res_max_mm": 10.52,
+   "cam_height_m": 1.512,
+   "cam_tilt_deg": [
+    -0.016,
+    -2.115
+   ],
+   "cases": {
+    "ruler_ok:前進 1.2 m・真ん中": {
+     "true": [
+      1.2,
+      0.03,
+      -4.0
+     ],
+     "err_along_mm": 7.3,
+     "err_lateral_mm": -2.4,
+     "err_heading_deg": -0.27
+    },
+    "ruler_ok:前進 1.2 m・上の縁": {
+     "true": [
+      1.2,
+      0.0,
+      0.0
+     ],
+     "err_along_mm": 7.7,
+     "err_lateral_mm": -0.2,
+     "err_heading_deg": -0.16
+    },
+    "ruler_ok:前進 1.2 m・下の縁": {
+     "true": [
+      1.2,
+      0.0,
+      0.0
+     ],
+     "err_along_mm": 7.8,
+     "err_lateral_mm": 1.2,
+     "err_heading_deg": -0.1
+    },
+    "ruler_ok:後退 1.0 m・右寄り": {
+     "true": [
+      -1.0,
+      -0.05,
+      3.0
+     ],
+     "err_along_mm": -6.4,
+     "err_lateral_mm": 3.5,
+     "err_heading_deg": -0.01
+    },
+    "ruler_ok:左へ 0.6 m（頭は +y）": {
+     "true": [
+      0.04,
+      0.6,
+      2.8648
+     ],
+     "err_along_mm": -0.5,
+     "err_lateral_mm": 4.2,
+     "err_heading_deg": -0.09
+    },
+    "ruler_ok:旋回 90°・真ん中": {
+     "true": [
+      0.02,
+      -0.01,
+      90.0
+     ],
+     "err_along_mm": 0.3,
+     "err_lateral_mm": -0.2,
+     "err_heading_deg": -0.06
+    },
+    "ruler_ok:旋回 90°・右上の隅": {
+     "true": [
+      -0.02,
+      0.02,
+      90.0
+     ],
+     "err_along_mm": 0.3,
+     "err_lateral_mm": -0.3,
+     "err_heading_deg": 0.08
+    }
+   },
+   "worst_ruler_ok": {
+    "along_mm": 7.8,
+    "lateral_mm": 4.2,
+    "heading_deg": 0.27
+   }
+  },
+  "center_fixk3+tape": {
+   "layout_fit_rms_px": 0.461,
+   "layout_res_max_mm": 3.0,
+   "cam_height_m": 1.5068,
+   "cam_tilt_deg": [
+    0.049,
+    -2.109
+   ],
+   "cases": {
+    "ruler_ok:前進 1.2 m・真ん中": {
+     "true": [
+      1.2,
+      0.03,
+      -4.0
+     ],
+     "err_along_mm": 3.1,
+     "err_lateral_mm": -3.1,
+     "err_heading_deg": -0.3
+    },
+    "ruler_ok:前進 1.2 m・上の縁": {
+     "true": [
+      1.2,
+      0.0,
+      0.0
+     ],
+     "err_along_mm": 1.0,
+     "err_lateral_mm": 0.5,
+     "err_heading_deg": -0.11
+    },
+    "ruler_ok:前進 1.2 m・下の縁": {
+     "true": [
+      1.2,
+      0.0,
+      0.0
+     ],
+     "err_along_mm": 0.4,
+     "err_lateral_mm": 4.0,
+     "err_heading_deg": -0.01
+    },
+    "ruler_ok:後退 1.0 m・右寄り": {
+     "true": [
+      -1.0,
+      -0.05,
+      3.0
+     ],
+     "err_along_mm": -1.3,
+     "err_lateral_mm": 1.6,
+     "err_heading_deg": 0.01
+    },
+    "ruler_ok:左へ 0.6 m（頭は +y）": {
+     "true": [
+      0.04,
+      0.6,
+      2.8648
+     ],
+     "err_along_mm": -0.6,
+     "err_lateral_mm": 2.9,
+     "err_heading_deg": -0.06
+    },
+    "ruler_ok:旋回 90°・真ん中": {
+     "true": [
+      0.02,
+      -0.01,
+      90.0
+     ],
+     "err_along_mm": 0.2,
+     "err_lateral_mm": -0.1,
+     "err_heading_deg": 0.02
+    },
+    "ruler_ok:旋回 90°・右上の隅": {
+     "true": [
+      -0.02,
+      0.02,
+      90.0
+     ],
+     "err_along_mm": 0.6,
+     "err_lateral_mm": -0.4,
+     "err_heading_deg": 0.08
+    }
+   },
+   "worst_ruler_ok": {
+    "along_mm": 3.1,
+    "lateral_mm": 4.0,
+    "heading_deg": 0.3
+   }
+  },
+  "center_fixk3+print": {
+   "layout_fit_rms_px": 0.461,
+   "layout_res_max_mm": 22.66,
+   "cam_height_m": 1.5236,
+   "cam_tilt_deg": [
+    0.049,
+    -2.109
+   ],
+   "cases": {
+    "ruler_ok:前進 1.2 m・真ん中": {
+     "true": [
+      1.2,
+      0.03,
+      -4.0
+     ],
+     "err_along_mm": 18.6,
+     "err_lateral_mm": -1.1,
+     "err_heading_deg": -0.2
+    },
+    "ruler_ok:前進 1.2 m・上の縁": {
+     "true": [
+      1.2,
+      0.0,
+      0.0
+     ],
+     "err_along_mm": 16.4,
+     "err_lateral_mm": 1.6,
+     "err_heading_deg": -0.09
+    },
+    "ruler_ok:前進 1.2 m・下の縁": {
+     "true": [
+      1.2,
+      0.0,
+      0.0
+     ],
+     "err_along_mm": 15.8,
+     "err_lateral_mm": 4.7,
+     "err_heading_deg": 0.01
+    },
+    "ruler_ok:後退 1.0 m・右寄り": {
+     "true": [
+      -1.0,
+      -0.05,
+      3.0
+     ],
+     "err_along_mm": -14.2,
+     "err_lateral_mm": 2.3,
+     "err_heading_deg": -0.03
+    },
+    "ruler_ok:左へ 0.6 m（頭は +y）": {
+     "true": [
+      0.04,
+      0.6,
+      2.8648
+     ],
+     "err_along_mm": 0.5,
+     "err_lateral_mm": 10.5,
+     "err_heading_deg": -0.11
+    },
+    "ruler_ok:旋回 90°・真ん中": {
+     "true": [
+      0.02,
+      -0.01,
+      90.0
+     ],
+     "err_along_mm": 0.5,
+     "err_lateral_mm": -0.2,
+     "err_heading_deg": -0.07
+    },
+    "ruler_ok:旋回 90°・右上の隅": {
+     "true": [
+      -0.02,
+      0.02,
+      90.0
+     ],
+     "err_along_mm": 0.4,
+     "err_lateral_mm": -0.1,
+     "err_heading_deg": 0.13
+    }
+   },
+   "worst_ruler_ok": {
+    "along_mm": 18.6,
+    "lateral_mm": 10.5,
+    "heading_deg": 0.2
+   }
+  },
+  "center_5+tape": {
+   "layout_fit_rms_px": 2.34,
+   "layout_res_max_mm": 16.34,
+   "cam_height_m": 1.5272,
+   "cam_tilt_deg": [
+    -0.357,
+    -2.162
+   ],
+   "cases": {
+    "ruler_ok:前進 1.2 m・真ん中": {
+     "true": [
+      1.2,
+      0.03,
+      -4.0
+     ],
+     "err_along_mm": 15.6,
+     "err_lateral_mm": -5.2,
+     "err_heading_deg": -0.36
+    },
+    "ruler_ok:前進 1.2 m・上の縁": {
+     "true": [
+      1.2,
+      0.0,
+      0.0
+     ],
+     "err_along_mm": 5.7,
+     "err_lateral_mm": 3.8,
+     "err_heading_deg": -0.56
+    },
+    "ruler_ok:前進 1.2 m・下の縁": {
+     "true": [
+      1.2,
+      0.0,
+      0.0
+     ],
+     "err_along_mm": -1.4,
+     "err_lateral_mm": 12.6,
+     "err_heading_deg": -0.14
+    },
+    "ruler_ok:後退 1.0 m・右寄り": {
+     "true": [
+      -1.0,
+      -0.05,
+      3.0
+     ],
+     "err_along_mm": -6.3,
+     "err_lateral_mm": -1.1,
+     "err_heading_deg": 0.11
+    },
+    "ruler_ok:左へ 0.6 m（頭は +y）": {
+     "true": [
+      0.04,
+      0.6,
+      2.8648
+     ],
+     "err_along_mm": -0.5,
+     "err_lateral_mm": 12.9,
+     "err_heading_deg": 0.06
+    },
+    "ruler_ok:旋回 90°・真ん中": {
+     "true": [
+      0.02,
+      -0.01,
+      90.0
+     ],
+     "err_along_mm": 0.6,
+     "err_lateral_mm": -0.3,
+     "err_heading_deg": -0.12
+    },
+    "ruler_ok:旋回 90°・右上の隅": {
+     "true": [
+      -0.02,
+      0.02,
+      90.0
+     ],
+     "err_along_mm": 1.5,
+     "err_lateral_mm": 0.1,
+     "err_heading_deg": 0.14
+    }
+   },
+   "worst_ruler_ok": {
+    "along_mm": 15.6,
+    "lateral_mm": 12.9,
+    "heading_deg": 0.56
+   }
+  },
+  "center_5+print": {
+   "layout_fit_rms_px": 2.34,
+   "layout_res_max_mm": 79.02,
+   "cam_height_m": 1.588,
+   "cam_tilt_deg": [
+    -0.357,
+    -2.162
+   ],
+   "cases": {
+    "ruler_ok:前進 1.2 m・真ん中": {
+     "true": [
+      1.2,
+      0.03,
+      -4.0
+     ],
+     "err_along_mm": 71.2,
+     "err_lateral_mm": -4.7,
+     "err_heading_deg": -0.46
+    },
+    "ruler_ok:前進 1.2 m・上の縁": {
+     "true": [
+      1.2,
+      0.0,
+      0.0
+     ],
+     "err_along_mm": 60.9,
+     "err_lateral_mm": 4.7,
+     "err_heading_deg": -0.51
+    },
+    "ruler_ok:前進 1.2 m・下の縁": {
+     "true": [
+      1.2,
+      0.0,
+      0.0
+     ],
+     "err_along_mm": 53.5,
+     "err_lateral_mm": 12.4,
+     "err_heading_deg": -0.15
+    },
+    "ruler_ok:後退 1.0 m・右寄り": {
+     "true": [
+      -1.0,
+      -0.05,
+      3.0
+     ],
+     "err_along_mm": -52.3,
+     "err_lateral_mm": -5.0,
+     "err_heading_deg": 0.17
+    },
+    "ruler_ok:左へ 0.6 m（頭は +y）": {
+     "true": [
+      0.04,
+      0.6,
+      2.8648
+     ],
+     "err_along_mm": 1.5,
+     "err_lateral_mm": 41.0,
+     "err_heading_deg": 0.01
+    },
+    "ruler_ok:旋回 90°・真ん中": {
+     "true": [
+      0.02,
+      -0.01,
+      90.0
+     ],
+     "err_along_mm": 1.5,
+     "err_lateral_mm": -0.8,
+     "err_heading_deg": -0.08
+    },
+    "ruler_ok:旋回 90°・右上の隅": {
+     "true": [
+      -0.02,
+      0.02,
+      90.0
+     ],
+     "err_along_mm": 0.6,
+     "err_lateral_mm": 1.0,
+     "err_heading_deg": 0.07
+    }
+   },
+   "worst_ruler_ok": {
+    "along_mm": 71.2,
+    "lateral_mm": 41.0,
+    "heading_deg": 0.51
+   }
+  }
+ },
+ "tape": [
+  [
+   "11",
+   "10",
+   3.515
+  ],
+  [
+   "13",
+   "12",
+   3.462
+  ]
+ ],
+ "walking": {
+  "frames": 300,
+  "detected": 300,
+  "pos_err_mm_p50": 3.0,
+  "pos_err_mm_p95": 9.2,
+  "yaw_err_deg_p95": 3.56
+ },
+ "args": {
+  "views": 60,
+  "seed": 0,
+  "robot_h": 0.2,
+  "walk_frames": 300,
+  "verbose": false
+ }
+}

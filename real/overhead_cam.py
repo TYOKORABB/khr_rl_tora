@@ -29,7 +29,7 @@ import cv2
 import numpy as np
 
 from khr_common.paths import REPO_ROOT
-from real.marker_track import (ARUCO, DICT, FLOOR_IDS, ROBOT_ID, calibrate, detector, floor_points, marker_xy_yaw, ray_plane,
+from real.marker_track import (ARUCO, DICT, FLOOR_IDS, ROBOT_ID, calibrate, charuco_board, detector, floor_points, marker_xy_yaw, ray_plane,
                                render)
 
 RAW = REPO_ROOT / "real" / "data" / "raw" / "auto_measure"      # 録画・写真（git に入れない）
@@ -363,6 +363,42 @@ def visible_area(est: PoseEstimator, margin_m: float = 0.0) -> list[list[float]]
 
 
 # ---- コマンド -------------------------------------------------------------------------------------------
+def board_coverage(frames, nx: int = 8, ny: int = 6) -> dict:
+    """校正の板の角が画面のどこまで写ったか。nx × ny のます目のうち、角が入ったます目。外周のます目が埋まっているかが大事
+    （12/9 の合成の試験: 板が真ん中だけだと、係数 5 つのゆがみの式は画面の縁で床の上 57 cm も外れた。k3 を固定しても 13 mm）。"""
+    chd = ARUCO.CharucoDetector(charuco_board())
+    Hh, Ww = frames[0].shape[:2]
+    cov = np.zeros((ny, nx), bool)
+    for g in frames:
+        cc, ci, _, _ = chd.detectBoard(g)
+        if cc is not None and ci is not None and len(ci) >= 12:
+            for u, v in cc.reshape(-1, 2):
+                cov[min(ny - 1, int(v / Hh * ny)), min(nx - 1, int(u / Ww * nx))] = True
+    ring = np.ones_like(cov); ring[1:-1, 1:-1] = False
+    sides = {"上": cov[0, :], "下": cov[-1, :], "左": cov[:, 0], "右": cov[:, -1]}
+    return {"grid": cov.astype(int).tolist(), "cells": int(cov.sum()), "of": nx * ny,
+            "outer_frac": round(float(cov[ring].mean()), 3),
+            "missing_sides": [k for k, v in sides.items() if v.mean() < 0.6]}
+
+
+def apply_tape_scale(lay: dict, checks: list[tuple[str, str, float]]) -> dict:
+    """メジャーで測った床のマーカーの中心どうしの距離で、配置全体の縮尺を決め直す（カメラの高さ・床のマーカーの位置と大きさを同じ倍率で）。
+    床の原点（カメラの真下）を中心にカメラごと拡大するので、写る画像は変わらない。背中のマーカーの高さ（定規）はそのまま。
+    12/9 の合成の試験: 印刷の大きさだけで決めた縮尺は、画面の縁の校正の誤差でカメラの高さが 1 % 高めになり、前進 1.2 m が 6〜7 mm 長く出た。"""
+    rat, rec = [], []
+    for i, j, d in checks:
+        img = float(np.linalg.norm(np.array(lay["floor"][i][:2]) - np.array(lay["floor"][j][:2])))
+        rat.append(d / img)
+        rec.append({"pair": [i, j], "tape_m": d, "image_m": round(img, 4), "diff_mm": round((img - d) * 1000, 1)})
+    k = float(np.mean(rat))
+    lay["floor"] = {i: [round(v[0] * k, 4), round(v[1] * k, 4), v[2]] for i, v in lay["floor"].items()}
+    lay["camera"]["height_m"] = round(lay["camera"]["height_m"] * k, 4)
+    lay["floor_size_printed_m"] = lay["floor_size_m"]
+    lay["floor_size_m"] = round(lay["floor_size_m"] * k, 5)
+    lay["tape_scale"] = {"factor": round(k, 5), "checks": rec, "spread": round(float(np.ptp(rat)), 5) if len(rat) > 1 else None}
+    return lay
+
+
 def grab(cam, seconds: float, every: int = 1) -> list[np.ndarray]:
     out, last, t0 = [], -1, time.monotonic()
     while time.monotonic() - t0 < seconds:
@@ -468,26 +504,24 @@ def cmd_calib(a) -> int:
     finally:
         cam.stop()
     frames = frames[::max(1, len(frames) // 60)]                       # 多すぎると当てはめが遅いので 60 枚ほどに
-    # 板の角が画面のどこまで写ったか（3 × 3 のます目のうち、角が 1 つでも入ったます目の数）
-    chd = ARUCO.CharucoDetector(charuco_board())
-    W0, H0 = frames[0].shape[1], frames[0].shape[0]
-    cover = np.zeros((3, 3), bool)
-    for g in frames:
-        cc, ci, _, _ = chd.detectBoard(g)
-        if cc is not None and ci is not None and len(ci) >= 12:
-            for u, v in cc.reshape(-1, 2):
-                cover[min(2, int(v / H0 * 3)), min(2, int(u / W0 * 3))] = True
-    c = calibrate([(k, g) for k, g in enumerate(frames)], every=1)
-    c["coverage_3x3"] = cover.astype(int).tolist()
+    cover = board_coverage(frames)
+    # ゆがみは k1・k2・p1・p2（k3 は固定）が既定。12/9 の写真の当てはめで k3 は要らず、板が縁まで届かないときの外れが小さい
+    c = calibrate([(k, g) for k, g in enumerate(frames)], every=1, flags=0 if a.k3 else cv2.CALIB_FIX_K3)
+    c["model"] = "k1 k2 p1 p2 k3" if a.k3 else "k1 k2 p1 p2（k3 = 0 固定）"
+    c["coverage"] = cover
     c["dev_info"] = v4l2(a.dev, "--info").strip().splitlines()[:6]
     c["v4l2"] = {"exposure_100us": a.exposure, "gain": a.gain, "applied": st["applied"]}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(c, indent=1, ensure_ascii=False))
     W = c["size"][0]
-    print(f"[ok  ] 再投影誤差 {c['rms_px']} px（{c['frames']} 枚）、横の画角 {math.degrees(2 * math.atan(W / 2 / c['K'][0][0])):.1f}°、"
-          f"板が写ったます目 {int(cover.sum())}/9 {c['coverage_3x3']} → {a.out}")
-    if cover.sum() < 7:
-        print("[warn] 画面の隅に板が写っていない。隅も通るように動かしてやり直すと、ゆがみの推定がよくなる")
+    xn = cv2.undistortPoints(np.array([[[0.0, (c["size"][1] - 1) / 2]], [[W - 1.0, (c["size"][1] - 1) / 2]]]), np.array(c["K"]), np.array(c["dist"])).reshape(2, 2)
+    print(f"[ok  ] 再投影誤差 {c['rms_px']} px（{c['frames']} 枚）、横の画角 {math.degrees(math.atan(-xn[0, 0]) + math.atan(xn[1, 0])):.1f}°、"
+          f"板が写ったます目 {cover['cells']}/{cover['of']}（外周 {cover['outer_frac'] * 100:.0f} %）→ {a.out}")
+    for row in cover["grid"]:
+        print("       " + " ".join("■" if v else "・" for v in row))
+    if cover["outer_frac"] < 0.75:
+        side = "・".join(cover["missing_sides"]) or "外周"
+        print(f"[warn] 画面の縁（{side}）に板が写っていない。床のマーカーは画面の縁にあるので、縁も通るように動かしてやり直す")
     return 0
 
 
@@ -509,15 +543,26 @@ def cmd_layout(a) -> int:
     lay["robot_height_from_image_m"] = None if h_img is None else round(h_img, 4)
     lay["visible_area_at_robot_height"] = visible_area(est)
     if a.check:
-        i, j, d = a.check.split(",")
-        pi, pj = np.array(lay["floor"][i][:2]), np.array(lay["floor"][j][:2])
-        lay["tape_check"] = {"pair": [i, j], "tape_m": float(d), "image_m": round(float(np.linalg.norm(pi - pj)), 4)}
+        checks = [(c.split(",")[0], c.split(",")[1], float(c.split(",")[2])) for c in a.check]
+        if a.no_tape_scale:
+            lay["tape_check"] = [{"pair": [i, j], "tape_m": d, "image_m": round(float(np.linalg.norm(np.array(lay["floor"][i][:2]) - np.array(lay["floor"][j][:2]))), 4)}
+                                 for i, j, d in checks]
+        else:
+            apply_tape_scale(lay, checks)
+            est = PoseEstimator(calib, lay)                              # 縮尺を直した配置で見える範囲を出し直す
+            h_img = robot_height_from_image(est, rcs, a.robot_size)
+            lay["robot_height_from_image_m"] = None if h_img is None else round(h_img, 4)
+            lay["visible_area_at_robot_height"] = visible_area(est)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(lay, indent=1, ensure_ascii=False))
     print(json.dumps({k: lay[k] for k in ("camera", "fit_rms_px", "jitter_mm", "robot_height_from_image_m")}, ensure_ascii=False))
-    if "tape_check" in lay:
-        tc = lay["tape_check"]
-        print(f"[info] メジャー {tc['tape_m']:.3f} m・画像 {tc['image_m']:.3f} m（差 {(tc['image_m'] - tc['tape_m']) * 1000:+.1f} mm）")
+    for tc in lay.get("tape_check", []) + lay.get("tape_scale", {}).get("checks", []):
+        print(f"[info] {tc['pair'][0]}–{tc['pair'][1]}: メジャー {tc['tape_m']:.3f} m・画像（印刷の大きさから）{tc['image_m']:.3f} m"
+              f"（差 {(tc['image_m'] - tc['tape_m']) * 1000:+.1f} mm）")
+    if "tape_scale" in lay:
+        ts = lay["tape_scale"]
+        print(f"[info] メジャーで縮尺を {ts['factor']:.5f} 倍に直した（カメラの高さ {lay['camera']['height_m']:.4f} m）"
+              + ("" if ts["spread"] is None else f"。測った組どうしの倍率の幅 {ts['spread'] * 100:.2f} %（0.2 % を超えたら測り直す）"))
     print(f"[ok  ] {a.out}")
     return 0
 
@@ -605,6 +650,7 @@ def main(argv=None) -> int:
     s.add_argument("--gain", type=int, default=None)
     s = sp.choices["calib"]
     s.add_argument("--out", required=True)
+    s.add_argument("--k3", action="store_true", help="ゆがみの k3 も当てはめる（既定は 0 に固定）")
     s.add_argument("--exposure", type=int, default=83, help="露出 [100 µs]（83 = 8.3 ms、60 Hz の照明のちらつきにそろえた値）。layout と run も同じ値を使う")
     s.add_argument("--wait-s", type=float, default=10.0, help="始める前に待つ秒数（板を構える時間）")
     s.add_argument("--gain", type=int, default=None)
@@ -616,7 +662,9 @@ def main(argv=None) -> int:
     s.add_argument("--floor-size", type=float, default=0.15, help="床のマーカーの一辺 [m]（印刷を定規で確かめた値）")
     s.add_argument("--robot-size", type=float, default=0.08)
     s.add_argument("--robot-height", type=float, required=True, help="背中のマーカーの高さ [m]（四脚の初期姿勢で定規で測る）")
-    s.add_argument("--check", default=None, help="メジャーで測った 1 か所 \"ID,ID,距離m\"（例 10,12,2.000）")
+    s.add_argument("--check", action="append", default=[], help="メジャーで測った床のマーカーの中心どうしの距離 \"ID,ID,距離m\"（例 11,10,3.512）。"
+                   "何回でも書ける。縮尺はこの値で決める（長い組を 2 つ、例えば下の左右と上の左右を測るのがよい）")
+    s.add_argument("--no-tape-scale", action="store_true", help="メジャーの値は比べるだけにして、縮尺は印刷の大きさで決める")
     sp.add_parser("selftest")
     a = p.parse_args(argv)
     return {"check": cmd_check, "preview": cmd_preview, "calib": cmd_calib, "layout": cmd_layout, "selftest": cmd_selftest}[a.cmd](a)
