@@ -42,5 +42,9 @@ res = {"kp_scale": kp_scale, "schedule": sched_s, "floor_tilt_deg": tilt, "fell_
 # 11/11: 動画の比べ方と同じ「始めの位置からの道に沿った距離」の時系列（0.1 s ごと、歩いた区間の向きへ射影）
 u = seg / max(np.linalg.norm(seg), 1e-9)
 res["s_t"] = [[round(float(t[i]), 2), round(float((pos[i, :2] - pos[0, :2]) @ u), 4)] for i in range(0, len(t), 5)]
-print(json.dumps({k: v for k, v in res.items() if k != "s_t"}, ensure_ascii=False))
+# 12/9: 軌跡（始めの位置が原点、始めの前が +x・左が +y、向きは歩行座標系の鉛直の角速度の積分、0.1 s ごと）。測定の自動化の解析で実機と重ねる
+yaw_t = np.degrees(np.cumsum(-rows[:, 45]) * 0.02)
+res["xy_t"] = [[round(float(t[i]), 2), round(float(pos[i, 0] - pos[0, 0]), 4), round(float(pos[i, 1] - pos[0, 1]), 4), round(float(yaw_t[i]), 2)]
+               for i in range(0, len(t), 5)]
+print(json.dumps({k: v for k, v in res.items() if k not in ("s_t", "xy_t")}, ensure_ascii=False))
 json.dump(res, open(out, "w"), ensure_ascii=False, indent=1)

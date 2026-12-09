@@ -163,6 +163,16 @@ def ray_plane(px: np.ndarray, K, dist, R, t, h: float) -> np.ndarray:
     return c_floor[None, :] + s[:, None] * d_floor
 
 
+def marker_xy_yaw(P4: np.ndarray) -> tuple[np.ndarray, float]:
+    """床に平行な平面に直した機体のマーカーの 4 隅（左上・右上・右下・左下、上 = 頭の向き）→ 中心 (x, y) と向き [rad]。
+    向き: 左右の辺（下 → 上）と、上下の辺（左 → 右）を 90° 回したものの 4 つの単位ベクトルの和（1 本の辺より揺れが小さい）。
+    real/overhead_cam.py（測定の自動化、12/9）も使う。"""
+    un = lambda v: v / max(np.linalg.norm(v), 1e-12)
+    rot = lambda v: np.array([-v[1], v[0]])                          # 左へ 90°（右向き → 前向き）
+    f = un(P4[0] - P4[3]) + un(P4[1] - P4[2]) + un(rot(P4[1] - P4[0])) + un(rot(P4[2] - P4[3]))
+    return P4.mean(0), math.atan2(f[1], f[0])
+
+
 def track_frames(frames, calib: dict, layout: dict) -> dict:
     K, dist = np.array(calib["K"]), np.array(calib["dist"])
     fp = floor_points(layout)
@@ -215,13 +225,8 @@ def track_frames(frames, calib: dict, layout: dict) -> dict:
     for t, rc, _, nf in raw:
         if rc is None:
             rows.append([round(t, 3), None, None, None, nf]); continue
-        P4 = ray_plane(rc, K, dist, R, tvec, h)[:, :2]
-        c = P4.mean(0)
-        # 向き: 左右の辺（下 → 上）と、上下の辺（左 → 右）を 90° 回したものの 4 つの単位ベクトルの和（1 本の辺より揺れが小さい）
-        un = lambda v: v / max(np.linalg.norm(v), 1e-12)
-        rot = lambda v: np.array([-v[1], v[0]])                          # 左へ 90°（右向き → 前向き）
-        f = un(P4[0] - P4[3]) + un(P4[1] - P4[2]) + un(rot(P4[1] - P4[0])) + un(rot(P4[2] - P4[3]))
-        rows.append([round(t, 3), round(float(c[0]), 4), round(float(c[1]), 4), round(math.degrees(math.atan2(f[1], f[0])), 2), nf])
+        c, yaw = marker_xy_yaw(ray_plane(rc, K, dist, R, tvec, h)[:, :2])
+        rows.append([round(t, 3), round(float(c[0]), 4), round(float(c[1]), 4), round(math.degrees(yaw), 2), nf])
     det_rate = float(np.mean([r[1] is not None for r in rows]))
     return {"columns": ["t_s", "x_m", "y_m", "yaw_deg", "n_floor_markers"], "rows": rows, "robot_height_m": round(h, 4),
             "robot_height_from_image_m": round(float(np.median(hs)), 4) if hs else None, "camera_pose_rvec_tvec": pose.round(5).tolist(),

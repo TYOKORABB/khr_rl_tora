@@ -1,0 +1,793 @@
+"""歩行の測り直しを自動で進める（2026-12-09）。計画は experiments/real/auto_measure/PLAN.md、読み方の決まりは session7_plan.md。
+
+本人の依頼（12/9）「測定の進行は完全自動化したい。自分が手動で初期位置に置くと、若干のずれが発生する可能性があるので、
+マーカーの位置等に合わせて自分で初期位置に移動する感じにしたい」。
+
+  python -m real.auto_measure run --calib real/calib/overhead_cam.json --layout L.json [--rounds 5] [--rest-s 60]
+      # walk_session serve を子プロセスで立ち上げ、6 方向 × 5 巡を通す。1 回ごとに、真上のカメラで見ながら始めの位置へ自分で歩き
+      # （real/auto_return.py）、初期姿勢で止まって始めの位置を記録 → 指令の列 → 止まって終わりの位置を記録。
+      # 転倒・見失い・通信の途絶では音で知らせ、本人が起こして Enter（または session の resume ファイル）で続ける。
+  python -m real.auto_measure report experiments/real/<日付>_auto     # 表・軌跡の図・README の下書き
+  python -m real.auto_measure selftest                                # 実機なし: 偽の機体と偽のカメラで通す（転倒・範囲の外・見失いも入れる）
+
+1 回の量（session7 と同じ）: 前と後に初期姿勢で止まっている 0.5 秒の位置と向きの中央値の差。進んだ距離は始めの向きに沿った成分、
+横のずれはそれに直角な成分（左が正）、向きの変化は終わり − 始め（左回りが正）、一定の速さは道に沿った距離の 20〜80 % の傾き。
+自動の判定: 追跡が 0.5 秒より長く途切れた・範囲の外へ出そうで中止した・通信や安全装置で止まった回は無効の候補。転倒は無効にせず
+結果として数える（距離の平均には入れない）。人や物が触れたかは本人が動画で決める（report のあとで runs.jsonl の valid_by_person）。
+記録: experiments/real/<日付>_auto/（runs.jsonl・session.json・layout.json、git に入れる）、real/data/raw/auto_measure/<時刻>/（動画・
+フレームの時刻・位置の履歴、git に入れない）。walk_session の記録（npz・要約）もいつもどおり残る。
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import math
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+import numpy as np
+
+from khr_common.paths import REPO_ROOT
+from real import walk_session as ws
+from real.auto_return import ReturnCfg, ReturnCtrl, unwrap_step, wrap
+from real.overhead_cam import RAW, Camera, FakeCamera, PoseEstimator, synthetic_setup, visible_area
+
+# 方向: (指令の列, 始めの向き [deg], 見込みの移動（前, 左）[m], 名前)。見込みは 11/10 の目視とシミュから。2 回目からは前の回の平均を使う
+DIRS = {
+    "forward": ("0:2,0.3:7,0:2", 0.0, (1.2, -0.4), "前進"),
+    "backward": ("0:2,-0.3:7,0:2", 0.0, (-1.0, -0.5), "後退"),
+    "left": ("0:2,0/0.15:8,0:2", 90.0, (0.24, 0.94), "左"),
+    "right": ("0:2,0/-0.15:8,0:2", 90.0, (0.24, -0.94), "右"),
+    "turn_left": ("0:2,0/0/0.5:6,0:2", 0.0, (0.0, 0.0), "左旋回"),
+    "turn_right": ("0:2,0/0/-0.5:6,0:2", 0.0, (0.0, 0.0), "右旋回"),
+}
+ORDER = ["forward", "backward", "left", "right", "turn_left", "turn_right"]
+
+
+def say(text: str, quiet: bool = False):
+    print(f"[声] {text}", flush=True)
+    if not quiet:
+        subprocess.Popen(["spd-say", "-l", "ja", text], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+# ---- 位置の履歴 -----------------------------------------------------------------------------------------
+class PoseTracker:
+    """カメラの新しいフレームごとに機体の位置と向きを出し、時刻付きで持つ。向きはセッションを通して巻き戻した連続の角度。"""
+
+    def __init__(self, cam, est: PoseEstimator):
+        self.cam, self.est = cam, est
+        self.rows: list[tuple] = []          # (t, x, y, ψ連続, 端までの画素) / 見えないときは (t, nan, nan, nan, nan)
+        self.psi_u = None
+        self._lock = threading.Lock()
+        self._stop = False
+
+    def start(self):
+        self.th = threading.Thread(target=self._loop, daemon=True)
+        self.th.start()
+        return self
+
+    def _loop(self):
+        last = -1
+        while not self._stop:
+            lt = self.cam.latest()
+            if lt is None or lt[2] == last:
+                time.sleep(0.003)
+                continue
+            last = lt[2]
+            r = self.est(lt[1])
+            with self._lock:
+                if r["pose"] is None:
+                    self.rows.append((lt[0], math.nan, math.nan, math.nan, math.nan))
+                else:
+                    x, y, yaw = r["pose"]
+                    self.psi_u = unwrap_step(self.psi_u, yaw)
+                    self.rows.append((lt[0], x, y, self.psi_u, r["edge_px"]))
+
+    def stop(self):
+        self._stop = True
+        self.th.join(2.0)
+
+    def latest(self, max_age: float = 0.3):
+        with self._lock:
+            for r in reversed(self.rows[-5:]):
+                if time.monotonic() - r[0] > max_age:
+                    return None
+                if not math.isnan(r[1]):
+                    return r
+        return None
+
+    def window(self, t0: float, t1: float) -> np.ndarray:
+        with self._lock:
+            return np.array([r for r in self.rows if t0 <= r[0] <= t1]).reshape(-1, 5)
+
+    def still_pose(self, seconds: float = 0.5):
+        """今から seconds 秒の中央値（止まっている機体の位置と向き）"""
+        t0 = time.monotonic()
+        time.sleep(seconds)
+        w = self.window(t0, time.monotonic())
+        ok = w[~np.isnan(w[:, 1])] if len(w) else w
+        if len(ok) < 3:
+            return None
+        return tuple(float(v) for v in np.median(ok[:, 1:4], axis=0))
+
+
+# ---- 機体（本物と偽物が同じ形） -------------------------------------------------------------------------------
+def _pid_alive(pid) -> bool:
+    import os
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except (TypeError, ValueError, ProcessLookupError, PermissionError):
+        return False
+
+
+class WalkSessionRobot:
+    """本物: walk_session serve を子プロセスで動かし、ファイルでやり取りする。"""
+
+    def __init__(self, log_path: Path, exp: str, ckpt: int, max_minutes: float):
+        self.log_path, self.exp, self.ckpt, self.max_minutes = log_path, exp, ckpt, max_minutes
+        self.proc = None
+
+    def start(self) -> bool:
+        s = ws.server_status()
+        if s and s["phase"] != "stopped" and self.proc is None and _pid_alive(s.get("pid")):
+            raise RuntimeError(f"walk_session serve がもう動いています（{s['phase']}、pid {s.get('pid')}）")
+        (ws.RUN_DIR / "server.json").unlink(missing_ok=True)     # 前の回の「stopped」を読まないように
+        log = open(self.log_path, "a")
+        self.proc = subprocess.Popen([sys.executable, "-m", "real.walk_session", "serve", "--exp", self.exp, "--ckpt", str(self.ckpt),
+                                      "--max-minutes", str(self.max_minutes)], cwd=REPO_ROOT, stdout=log, stderr=subprocess.STDOUT)
+        return ws.wait_phase("stance", 60.0)
+
+    def go(self, schedule=None, live=False, max_s=ws.MAX_SCHEDULE_S) -> str:
+        return ws.request_go(schedule, live, max_s)
+
+    def send_live(self, rid, cmd, end=False):
+        ws.send_live(rid, cmd, end)
+
+    def poll_done(self, rid):
+        d = ws.RUN_DIR / f"done_{rid}.json"
+        if d.exists():
+            return json.loads(d.read_text())
+        s = ws.server_status()
+        if s and s["phase"] == "stopped":
+            return {"ok": False, "reason": s.get("reason"), "server_stopped": True}
+        return None
+
+    def wait_stance(self, timeout: float) -> bool:
+        return ws.wait_phase("stance", timeout)
+
+    def abort(self):
+        ws.request_abort()
+
+    def alive(self) -> bool:
+        s = ws.server_status()
+        return bool(s) and s["phase"] != "stopped"
+
+    def shutdown(self):
+        ws.RUN_DIR.mkdir(parents=True, exist_ok=True)
+        (ws.RUN_DIR / "stop").touch()
+        if self.proc is not None:
+            try:
+                self.proc.wait(15)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+
+
+class FakeRobot:
+    """実機なしの試験用の機体: 指令に一次遅れで追いつく速度で床を動く（実機に寄せて前は遅く、前後とも右へずれる）。
+    walk_session と同じ決まり（外からの指令の途絶え・終わりの知らせ・中止、終わったら 1 秒で初期姿勢へ）。初期姿勢へ戻すとき
+    数 cm・数度ずれる（学習環境の return_sim で見えたもの）。faults = {測る回の番号: "fall" / "runaway" / "hide"}。"""
+
+    def __init__(self, pose=(0.0, 0.0, 0.0), faults: dict | None = None, seed: int = 0):
+        self.p = np.array(pose, dtype=float)
+        self.v = np.zeros(3)
+        self.phase = "stance"
+        self.faults = faults or {}
+        self.rng = np.random.default_rng(seed)
+        self.done: dict = {}
+        self.n_go = 0
+        self.n_run = 0              # 測る回（指令の列）の数。faults はこの番号
+        self.reason = None
+        self.hidden_until = 0.0
+        self._lock = threading.Lock()
+        self._stop = False
+        self.gain = np.array([0.55, 0.8, 0.9])
+        self.th = threading.Thread(target=self._loop, daemon=True)
+        self.th.start()
+
+    def visible_pose(self):
+        with self._lock:
+            return None if time.monotonic() < self.hidden_until else tuple(self.p)
+
+    def start(self) -> bool:
+        with self._lock:
+            self.phase, self.reason, self.v[:] = "stance", None, 0.0
+        return True
+
+    def go(self, schedule=None, live=False, max_s=40.0) -> str:
+        with self._lock:
+            if self.phase != "stance":
+                raise RuntimeError(f"初期姿勢で保持中ではない（{self.phase}）")
+            self.n_go += 1
+            self.n_run += 0 if live else 1
+            rid = f"g{self.n_go}"
+            self.cur = {"id": rid, "sched": None if live else ws.parse_schedule(schedule, max_s), "t_go": time.monotonic(),
+                        "max_s": max_s, "fault": None if live else self.faults.get(self.n_run), "live": None, "abort": False}
+            self.phase = "walking"
+            return rid
+
+    def send_live(self, rid, cmd, end=False):
+        with self._lock:
+            if getattr(self, "cur", None) and self.cur["id"] == rid:
+                self.cur["live"] = (time.monotonic(), np.asarray(cmd, float), end)
+
+    def poll_done(self, rid):
+        with self._lock:
+            if rid in self.done:
+                return self.done[rid]
+            if self.phase == "stopped":
+                return {"ok": False, "reason": self.reason, "server_stopped": True}
+        return None
+
+    def wait_stance(self, timeout: float) -> bool:
+        t_end = time.monotonic() + timeout
+        while time.monotonic() < t_end:
+            if self.phase == "stance":
+                return True
+            if self.phase == "stopped":
+                return False
+            time.sleep(0.01)
+        return False
+
+    def abort(self):
+        with self._lock:
+            if getattr(self, "cur", None):
+                self.cur["abort"] = True
+
+    def alive(self) -> bool:
+        return self.phase != "stopped"
+
+    def shutdown(self):
+        self._stop = True
+
+    def _loop(self):
+        dt_, tau = 0.01, 0.3
+        while not self._stop:
+            time.sleep(dt_)
+            now = time.monotonic()
+            with self._lock:
+                if self.phase == "walking":
+                    c = self.cur
+                    el = now - c["t_go"]
+                    cmd, end = np.zeros(3), None
+                    if c["sched"] is not None:
+                        acc = 0.0
+                        for cc, sec in c["sched"]:
+                            if el < acc + sec:
+                                cmd = cc
+                                break
+                            acc += sec
+                        else:
+                            end = "指令の列が終わった"
+                    else:
+                        lv = c["live"]
+                        age = math.inf if lv is None else now - lv[0]
+                        if lv is not None and lv[2]:
+                            end = "外からの指令が終わりを知らせた"
+                        elif age > 1.0 and el > 1.0:
+                            end = "外からの指令が 1.0 s 途絶えた"
+                        elif age <= 0.3:
+                            cmd = np.clip(lv[1], -0.3 * np.array([1, 0.5, 5 / 3]), 0.3 * np.array([1, 0.5, 5 / 3]))
+                    if c["abort"] and end is None:
+                        end = "中止が指示された"
+                    f = c["fault"]
+                    if f == "fall" and el > 2.0:
+                        self.phase, self.reason = "stopped", "転倒（四脚の向きから 60° 傾いた状態が 0.3 s 続いた）"
+                        continue
+                    if f == "hide" and 2.0 < el < 2.1:
+                        self.hidden_until = now + 0.8
+                    if end is not None:
+                        self.done[c["id"]] = {"ok": True, "reason": end, "t_go_mono": c["t_go"], "t_end_mono": now}
+                        self.phase, self.t_back = "to_stance_after", now
+                        self.settle = np.r_[self.rng.normal(0, 0.012, 2), self.rng.normal(0, math.radians(2.0))]
+                        continue
+                    g = self.gain * (3.0 if f == "runaway" else 1.0)
+                    tgt = np.where(np.abs(cmd) < np.array([0.02, 0.02, 0.06]), 0.0, cmd * g)
+                    self.v += (tgt - self.v) * dt_ / tau
+                    vx, vy, wz = self.v
+                    vy += -0.3 * abs(vx)                                  # 前後とも右へずれる（11/10 の実機）
+                    wz += -0.05 * abs(vx) / 0.3
+                    c_, s_ = math.cos(self.p[2]), math.sin(self.p[2])
+                    self.p += np.array([c_ * vx - s_ * vy, s_ * vx + c_ * vy, wz]) * dt_
+                elif self.phase == "to_stance_after":
+                    self.v[:] = 0.0
+                    self.p += self.settle * dt_                            # 1 秒で数 cm・数度ずれる
+                    if now - self.t_back >= 1.0:
+                        self.phase = "stance"
+
+
+# ---- 進行 -----------------------------------------------------------------------------------------------
+class Campaign:
+    def __init__(self, robot, tracker: PoseTracker, est: PoseEstimator, a, out_dir: Path, raw_dir: Path, wait_user):
+        self.robot, self.tr, self.est, self.a = robot, tracker, est, a
+        self.out_dir, self.raw_dir, self.wait_user = out_dir, raw_dir, wait_user
+        self.cfg = ReturnCfg(timeout_s=a.return_timeout_s)
+        self.sched = dict(DIRS)
+        if getattr(a, "schedules", None):
+            for k, v in a.schedules.items():
+                self.sched[k] = (v, *DIRS[k][1:])
+        poly = np.array(visible_area(est, a.area_margin_m))           # 左上・右上・右下・左下（画面）
+        self.rect = (max(poly[0, 0], poly[3, 0]), min(poly[1, 0], poly[2, 0]), max(poly[2, 1], poly[3, 1]), min(poly[0, 1], poly[1, 1]))
+        self.edge_px = a.edge_margin_m * est.px_per_m()
+        self.records: list[dict] = []
+        self.k = 0
+        self.runs_path = out_dir / "runs.jsonl"
+
+    def quiet_say(self, text):
+        say(text, self.a.quiet)
+
+    # 始めの位置: 走路（見込みの移動）が範囲の真ん中を通るように
+    def start_for(self, d: str):
+        _, deg, nominal, _ = self.sched[d]
+        prev = [(r["along_m"], r["lateral_m"]) for r in self.records if r["dir"] == d and r["result"] == "有効"]
+        along, lat = np.mean(prev, axis=0) if prev else nominal
+        psi = math.radians(deg)
+        D = np.array([math.cos(psi) * along - math.sin(psi) * lat, math.sin(psi) * along + math.cos(psi) * lat])
+        x0, x1, y0, y1 = self.rect
+        c = np.array([(x0 + x1) / 2, (y0 + y1) / 2])
+        s = c - D / 2
+        s = np.array([min(max(s[0], x0), x1), min(max(s[1], y0), y1)])
+        return float(s[0]), float(s[1]), psi
+
+    def reposition(self, goal) -> dict:
+        log = []
+        for k in range(self.a.reposition_rounds):
+            ctrl = ReturnCtrl(goal, self.cfg)
+            rid = self.robot.go(live=True, max_s=self.cfg.timeout_s + 5.0)
+            t0 = time.monotonic()
+            while True:
+                r = self.tr.latest(0.3)
+                cmd = ctrl.update(time.monotonic() - t0, None if r is None else r[1:4])
+                if ctrl.status != "running":
+                    self.robot.send_live(rid, (0, 0, 0), end=True)
+                    break
+                self.robot.send_live(rid, cmd)
+                if not self.robot.alive():
+                    break
+                time.sleep(1 / 15)
+            d = self._wait_done(rid, 5.0)
+            if not d.get("ok"):
+                log.append({"round": k + 1, "status": "停止", "reason": d.get("reason")})
+                return {"ok": False, "reason": d.get("reason"), "server_stopped": d.get("server_stopped", False), "rounds": log}
+            self.robot.wait_stance(5.0)
+            time.sleep(0.3)
+            p = self.tr.still_pose(0.5)
+            ex, ey, ep = ctrl.error(p) if p else (math.nan, math.nan, math.nan)
+            err_m, err_deg = math.hypot(ex, ey), math.degrees(ep)
+            log.append({"round": k + 1, "status": ctrl.status, "t_s": round(time.monotonic() - t0, 2),
+                        "err_mm": round(err_m * 1000, 1), "err_deg": round(err_deg, 2)})
+            if ctrl.status != "done":
+                return {"ok": False, "reason": {"lost": "マーカーを見失った", "timeout": "時間内に戻れない"}.get(ctrl.status, ctrl.status),
+                        "rounds": log}
+            if err_m <= self.a.final_tol_mm / 1000 and abs(err_deg) <= self.a.final_tol_deg:
+                return {"ok": True, "rounds": log}
+        return {"ok": True, "off_tolerance": True, "rounds": log}       # 3 回で入らなくても、始めの位置は測るので進める
+
+    def _wait_done(self, rid, timeout):
+        t_end = time.monotonic() + timeout
+        while time.monotonic() < t_end:
+            d = self.robot.poll_done(rid)
+            if d is not None:
+                return d
+            time.sleep(0.02)
+        return {"ok": False, "reason": "終わりの知らせが来ない"}
+
+    def recover(self, why: str) -> bool:
+        """転倒・見失い・通信の途絶のあと: 音で知らせ、本人の合図を待ち、serve を立ち上げ直す"""
+        self.quiet_say(f"{why}。機体を範囲の真ん中に置いて、エンターを押してください")
+        if not self.wait_user(why):
+            return False
+        if not self.robot.alive():
+            if not isinstance(self.robot, FakeRobot):
+                self.robot.shutdown()                                     # 止まった serve の後始末（子プロセスを待つ）
+            if not self.robot.start():
+                self.quiet_say("初期姿勢になりません。止めます")
+                return False
+        return True
+
+    def measure(self, d: str, attempt: int) -> dict:
+        sched, _, _, name = self.sched[d]
+        self.k += 1
+        rec = {"k": self.k, "dir": d, "name": name, "attempt": attempt, "schedule": sched, "time": dt.datetime.now().isoformat(timespec="seconds")}
+        goal = self.start_for(d)
+        rec["start_goal"] = [round(goal[0], 3), round(goal[1], 3), round(math.degrees(goal[2]), 1)]
+        print(f"[{self.k:2d}] {name}（{attempt} 回目）: 始めの位置 {rec['start_goal']} へ", flush=True)
+        rp = self.reposition(goal)
+        rec["reposition"] = rp
+        if not rp["ok"]:
+            rec.update(result="戻れない", reason=rp["reason"])
+            return rec
+        p0 = self.tr.still_pose(0.5)
+        if p0 is None:
+            rec.update(result="戻れない", reason="止まった位置が見えない")
+            return rec
+        rid = self.robot.go(sched)
+        flags, t_go = [], time.monotonic()
+        while True:
+            dn = self.robot.poll_done(rid)
+            if dn is not None:
+                break
+            r = self.tr.latest(0.3)
+            if r is not None and r[4] < self.edge_px and "範囲の外" not in flags:
+                self.robot.abort()
+                flags.append("範囲の外")
+            time.sleep(0.02)
+        if dn.get("server_stopped"):
+            fell = "転倒" in str(dn.get("reason"))
+            rec.update(result="転倒" if fell else "無効", reason=dn.get("reason"), t_go_mono=t_go, t_end_mono=time.monotonic())
+            return rec
+        t_go, t_end = dn["t_go_mono"], dn["t_end_mono"]
+        self.robot.wait_stance(5.0)
+        time.sleep(0.3)
+        p1 = self.tr.still_pose(0.5)
+        w = self.tr.window(t_go, t_end)
+        # 追跡の途切れ: 走っている間に、見えたフレームの間がいちばん空いたところ（始めと終わりの端も含める）
+        tv = np.r_[t_go, w[~np.isnan(w[:, 1]), 0], t_end] if len(w) else np.array([t_go, t_end])
+        gap = float(np.diff(np.sort(tv)).max())
+        if gap > 0.5:
+            flags.append("追跡の途切れ")
+        if dn.get("reason") == "中止が指示された" and "範囲の外" not in flags:
+            flags.append("中止")
+        rec.update(t_go_mono=t_go, t_end_mono=t_end, end_reason=dn.get("reason"), max_gap_s=round(gap, 3), flags=flags)
+        if p1 is None:
+            rec.update(result="無効", reason="止まった位置が見えない")
+            return rec
+        rec.update(self.quantities(p0, p1, t_go, t_end))
+        rec["result"] = "無効" if flags else "有効"
+        rec["reason"] = "・".join(flags) if flags else None
+        return rec
+
+    def quantities(self, p0, p1, t_go, t_end) -> dict:
+        h0 = p0[2]
+        f = np.array([math.cos(h0), math.sin(h0)])
+        left = np.array([-f[1], f[0]])
+        dxy = np.array(p1[:2]) - np.array(p0[:2])
+        w = self.tr.window(t_go - 0.5, t_end + 1.5)
+        w = w[~np.isnan(w[:, 1])]
+        rel = np.c_[w[:, 0] - t_go, (w[:, 1:3] - p0[:2]) @ f, (w[:, 1:3] - p0[:2]) @ left, np.degrees(w[:, 3] - h0)]
+        tot = float(np.linalg.norm(dxy))
+        v = None
+        if tot > 0.1:
+            u = dxy / tot
+            s = (w[:, 1:3] - p0[:2]) @ u
+            sel = (w[:, 0] >= t_go) & (w[:, 0] <= t_end) & (s >= 0.2 * tot) & (s <= 0.8 * tot)
+            if sel.sum() > 5:
+                v = float(np.polyfit(w[sel, 0], s[sel], 1)[0])
+        # 軌跡は 10 Hz に間引いて残す（図と、シミュとの重ね合わせ用）
+        keep = np.r_[True, np.diff(np.floor(rel[:, 0] * 10)) > 0] if len(rel) else np.array([], bool)
+        return {"p0": [round(v_, 4) for v_ in p0], "p1": [round(v_, 4) for v_ in p1],
+                "along_m": round(float(dxy @ f), 4), "lateral_m": round(float(dxy @ left), 4), "distance_m": round(tot, 4),
+                "heading_change_deg": round(math.degrees(p1[2] - p0[2]), 2), "steady_speed_mps": None if v is None else round(v, 4),
+                "traj": rel[keep].round(4).tolist()}
+
+    def save(self, rec: dict):
+        self.records.append(rec)
+        with open(self.runs_path, "a") as fp:
+            fp.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        q = "" if rec["result"] not in ("有効", "無効") or "along_m" not in rec else \
+            f"  前 {rec['along_m']:+.3f} m・左 {rec['lateral_m']:+.3f} m・向き {rec['heading_change_deg']:+.1f}°"
+        print(f"[{rec['k']:2d}] {rec['name']}: {rec['result']}{'（' + str(rec.get('reason')) + '）' if rec.get('reason') else ''}{q}", flush=True)
+
+    def one(self, d: str) -> bool:
+        attempt = 1 + sum(r["dir"] == d for r in self.records)
+        rec = self.measure(d, attempt)
+        self.save(rec)
+        if rec["result"] == "有効":
+            if d in ("turn_left", "turn_right"):
+                self.quiet_say(f"{rec['name']}、{abs(rec['heading_change_deg']):.0f} 度")
+            else:
+                v = rec["along_m"] if d in ("forward", "backward") else rec["lateral_m"]
+                self.quiet_say(f"{rec['name']}、{abs(v):.2f} メートル")
+        if rec["result"] in ("転倒", "戻れない") or (rec["result"] == "無効" and not self.robot.alive()):
+            return self.recover({"転倒": "転倒しました", "戻れない": f"始めの位置へ戻れません、{rec.get('reason')}"}.get(rec["result"], "止まりました"))
+        return True
+
+    def run(self) -> None:
+        a = self.a
+        order = [d for d in ORDER if d in a.dirs]
+        for rnd in range(1, a.rounds + 1):
+            self.quiet_say(f"{rnd} 巡目")
+            for d in order:
+                if not self.one(d):
+                    return
+            if rnd < a.rounds and a.rest_s > 0:
+                self.quiet_say(f"{a.rest_s:.0f} 秒休みます")
+                time.sleep(a.rest_s)
+        # 有効な回が足りない方向を足す（1 方向で最大 max_attempts 回）
+        for d in order:
+            while (sum(r["dir"] == d and r["result"] == "有効" for r in self.records) < a.min_valid
+                   and sum(r["dir"] == d for r in self.records) < a.max_attempts):
+                self.quiet_say(f"{DIRS[d][3]}を足します")
+                if not self.one(d):
+                    return
+        self.quiet_say("終わりました")
+
+
+def wait_user_factory(session_dir: Path):
+    """Enter（端末のとき）か、session の resume ファイルで続ける。stop ファイルで止める。"""
+    def wait(why: str) -> bool:
+        res, stop = session_dir / "resume", session_dir / "stop"
+        res.unlink(missing_ok=True)
+        print(f"[待つ] {why}: 機体を置いたら Enter（または {res} を作る）。止めるなら {stop} を作る", flush=True)
+        got = {"v": None}
+        if sys.stdin.isatty():
+            threading.Thread(target=lambda: (sys.stdin.readline(), got.update(v=True)), daemon=True).start()
+        while got["v"] is None:
+            if res.exists():
+                res.unlink()
+                return True
+            if stop.exists():
+                return False
+            time.sleep(0.1)
+        return True
+    return wait
+
+
+def run_campaign(a, robot, cam, est, out_dir: Path, raw_dir: Path) -> list[dict]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    tr = PoseTracker(cam, est).start()
+    camp = Campaign(robot, tr, est, a, out_dir, raw_dir, wait_user_factory(out_dir))
+    meta = {"started": dt.datetime.now().isoformat(timespec="seconds"), "args": {k: v for k, v in vars(a).items() if k != "func"},
+            "rect_inner_m": [round(v, 3) for v in camp.rect], "edge_margin_px": round(camp.edge_px, 1), "raw_dir": str(raw_dir),
+            "ctrl": camp.cfg.__dict__, "dirs": {k: list(v) for k, v in camp.sched.items()}}
+    (out_dir / "session.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1, default=str) + "\n")
+    print(f"[info] 範囲（背中の高さ、内側 {a.area_margin_m} m）x {camp.rect[0]:.2f}〜{camp.rect[1]:.2f}・y {camp.rect[2]:.2f}〜{camp.rect[3]:.2f} m", flush=True)
+    try:
+        t = time.monotonic()
+        while tr.latest(0.5) is None:
+            if time.monotonic() - t > 5.0:
+                raise RuntimeError("機体のマーカーが見えません")
+            time.sleep(0.05)
+        camp.run()
+    finally:
+        rows = tr.window(-math.inf, math.inf)
+        np.savez_compressed(raw_dir / "poses.npz", rows=rows)
+        tr.stop()
+        meta["ended"] = dt.datetime.now().isoformat(timespec="seconds")
+        meta["n_records"] = len(camp.records)
+        (out_dir / "session.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1, default=str) + "\n")
+    return camp.records
+
+
+def cmd_run(a) -> int:
+    calib = json.loads(Path(a.calib).read_text())
+    layout = json.loads(Path(a.layout).read_text())
+    stamp = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
+    out_dir = Path(a.out) if a.out else REPO_ROOT / "experiments" / "real" / f"{dt.date.today():%Y%m%d}_auto"
+    raw_dir = RAW / stamp
+    (out_dir).mkdir(parents=True, exist_ok=True)
+    (out_dir / "layout.json").write_text(json.dumps(layout, ensure_ascii=False, indent=1) + "\n")
+    est = PoseEstimator(calib, layout)
+    cam = Camera(a.dev, tuple(calib["size"]), a.fps, record_dir=raw_dir).start()
+    robot = WalkSessionRobot(raw_dir / "serve.log", a.exp, a.ckpt, a.max_minutes)
+    try:
+        say("初期姿勢へ動かします", a.quiet)
+        if not robot.start():
+            raise RuntimeError("serve が初期姿勢になりません（serve.log を見る）")
+        run_campaign(a, robot, cam, est, out_dir, raw_dir)
+    finally:
+        robot.shutdown()
+        cam.stop()
+    print(f"[ok  ] {out_dir}（次は python -m real.auto_measure report {out_dir}）")
+    return 0
+
+
+# ---- まとめ -----------------------------------------------------------------------------------------------
+def load_runs(session: Path) -> list[dict]:
+    return [json.loads(l) for l in (session / "runs.jsonl").read_text().splitlines() if l.strip()]
+
+
+def sim_traj(d: str, kp: int):
+    p = REPO_ROOT / "experiments" / "real" / "auto_measure" / "sim_traj" / f"{d}_kp{kp}.json"
+    if not p.exists():
+        return None
+    j = json.loads(p.read_text())
+    return np.array(j["xy_t"]), j
+
+
+def cmd_report(a) -> int:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib import font_manager
+    for f in ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",):
+        if Path(f).exists():
+            font_manager.fontManager.addfont(f)
+            plt.rcParams["font.family"] = font_manager.FontProperties(fname=f).get_name()
+    session = Path(a.session)
+    runs = load_runs(session)
+    # 本人が動画で決めた無効（runs.jsonl に valid_by_person: false を足す）を反映
+    for r in runs:
+        if r.get("valid_by_person") is False and r["result"] == "有効":
+            r["result"], r["reason"] = "無効", (r.get("reason") or "") + "本人の判断"
+    lines = ["| 方向 | 有効 | 転倒 | 無効 | 前 [m] 平均 ± 標準偏差（範囲） | 左 [m] | 向きの変化 [°] | 一定の速さ [m/s] | シミュ Kp25 前・左・向き | シミュ Kp7 前・左・向き |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
+
+    def ms(v):
+        v = [x for x in v if x is not None]
+        if not v:
+            return "―"
+        return f"{np.mean(v):+.3f} ± {np.std(v, ddof=1) if len(v) > 1 else 0:.3f}（{min(v):+.3f}〜{max(v):+.3f}）"
+    for d in ORDER:
+        rr = [r for r in runs if r["dir"] == d]
+        if not rr:
+            continue
+        ok = [r for r in rr if r["result"] == "有効"]
+        nf = sum(r["result"] == "転倒" for r in rr)
+        ni = sum(r["result"] in ("無効", "戻れない") for r in rr)
+        sims = []
+        for kp in (25, 7):
+            st = sim_traj(d, kp)
+            if st is None:
+                sims.append("―")
+            else:
+                xy = st[0]
+                sims.append(f"{xy[-1, 1]:+.3f}・{xy[-1, 2]:+.3f}・{xy[-1, 3]:+.1f}")
+        hd = [r["heading_change_deg"] for r in ok]
+        lines.append(f"| {DIRS[d][3]} | {len(ok)} | {nf} | {ni} | {ms([r['along_m'] for r in ok])} | {ms([r['lateral_m'] for r in ok])} | "
+                     f"{'―' if not hd else f'{np.mean(hd):+.1f} ± {np.std(hd, ddof=1) if len(hd) > 1 else 0:.1f}'} | "
+                     f"{ms([r.get('steady_speed_mps') for r in ok])} | {sims[0]} | {sims[1]} |")
+    table = "\n".join(lines)
+    # 軌跡の図: 方向ごとに、始めの位置と向きを原点にした 前・左 の道（灰色 = 実機の有効な回、色 = シミュ）
+    fig, axes = plt.subplots(2, 3, figsize=(13, 8.5))
+    for ax, d in zip(axes.ravel(), ORDER):
+        rr = [r for r in runs if r["dir"] == d and r.get("traj")]
+        for r in rr:
+            tj = np.array(r["traj"])
+            ax.plot(tj[:, 1], tj[:, 2], color="#555555" if r["result"] == "有効" else "#bbbbbb", lw=1.2,
+                    ls="-" if r["result"] == "有効" else "--")
+        for kp, col in ((25, "#1f6fd1"), (7, "#d1641f")):
+            st = sim_traj(d, kp)
+            if st is not None:
+                ax.plot(st[0][:, 1], st[0][:, 2], color=col, lw=2, label=f"シミュ 比例ゲイン {kp}")
+        ax.plot(0, 0, "ko", ms=4)
+        ax.set_title(f"{DIRS[d][3]}（実機の有効 {sum(r['result'] == '有効' for r in rr)} 回）")
+        ax.set_xlabel("前 [m]")
+        ax.set_ylabel("左 [m]")
+        ax.set_aspect("equal", adjustable="datalim")
+        ax.grid(True, color="#e5e5e5")
+        if d == "forward":
+            ax.legend(fontsize=8, loc="best")
+    fig.suptitle("実機の歩行の軌跡（灰色の実線 = 有効な回、破線 = 無効・中止、色 = シミュ）。始めの位置と向きが原点と +x")
+    fig.tight_layout()
+    png = session / "trajectories.png"
+    fig.savefig(png, dpi=110)
+    readme = session / "README_draft.md"
+    n_all = len(runs)
+    readme.write_text(f"""# 歩行の測り直し（自動で進めた回、下書き）
+
+`python -m real.auto_measure report` が書いた下書き。無効の候補（人や物が触れたか）を動画で確かめ、`runs.jsonl` の該当の行に
+`"valid_by_person": false` を足してから、もう一度 report を回す。
+
+- 回数: {n_all} 回（有効 {sum(r['result'] == '有効' for r in runs)}、転倒 {sum(r['result'] == '転倒' for r in runs)}、無効と戻れない {sum(r['result'] in ('無効', '戻れない') for r in runs)}）
+- 量の読み方: session7_plan.md と同じ（止まっている 0.5 秒の中央値の差、始めの向きに沿った成分と直角な成分）
+- 平均・標準偏差・範囲は、転倒しなかった有効な回だけ。転倒は数として別に示す
+- シミュ: `experiments/real/auto_measure/sim_traj/`（同じ指令の列、乱数化なし、1 体）
+
+{table}
+
+軌跡の図: `trajectories.png`
+""")
+    print(table)
+    print(f"[ok  ] {png}、{readme}")
+    return 0
+
+
+# ---- 実機なしの通し試験 ---------------------------------------------------------------------------------------
+def cmd_selftest(a) -> int:
+    import tempfile
+    K, R, t, layout, size = synthetic_setup(size=(1280, 720))
+    from real.overhead_cam import estimate_layout
+    robot = FakeRobot(pose=(0.1, 0.05, math.radians(10)), faults={4: "runaway", 6: "hide", 9: "fall"})
+    cam = FakeCamera(K, R, t, layout, robot.visible_pose, size=size, fps=15.0)
+    lay = estimate_layout([cam.frame(None) for _ in range(8)], K, np.zeros(5), 0.15)       # 配置は合成画像から求めたものを使う
+    lay.update(robot_size_m=0.08, robot_height_m=layout["robot_height_m"])
+    # 偽の機体は「本当の床の座標」で動き、測るのは「推定の床の座標」。両者のずれは移動量に関係しない（差で測る）
+    est = PoseEstimator({"K": K.tolist(), "dist": [0] * 5, "size": list(size)}, lay)
+    cam.start()
+    short = {"forward": "0:0.5,0.3:4,0:0.5", "backward": "0:0.5,-0.3:3,0:0.5", "left": "0:0.5,0/0.15:4,0:0.5",
+             "right": "0:0.5,0/-0.15:4,0:0.5", "turn_left": "0:0.5,0/0/0.5:3,0:0.5", "turn_right": "0:0.5,0/0/-0.5:3,0:0.5"}
+    ns = argparse.Namespace(rounds=2, dirs=ORDER, rest_s=0.0, min_valid=2, max_attempts=4, final_tol_mm=50.0, final_tol_deg=5.0,
+                            reposition_rounds=3, return_timeout_s=40.0, area_margin_m=0.12, edge_margin_m=0.06, quiet=True,
+                            schedules=short)
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(a.out) if a.out else Path(tmp) / "session"
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "runs.jsonl").unlink(missing_ok=True)
+        # 転倒のあとの「本人が起こして Enter」は、2 秒後に resume ファイルを作って代わりにする
+        def resumer():
+            while not getattr(resumer, "stop", False):
+                if robot.phase == "stopped":
+                    time.sleep(2.0)
+                    (out / "resume").touch()
+                    time.sleep(1.0)
+                time.sleep(0.1)
+        th = threading.Thread(target=resumer, daemon=True)
+        th.start()
+        t0 = time.monotonic()
+        try:
+            recs = run_campaign(ns, robot, cam, est, out, Path(tmp) / "raw")
+        finally:
+            resumer.stop = True
+            cam.stop()
+            robot.shutdown()
+        el = time.monotonic() - t0
+        res = [r["result"] for r in recs]
+        print(f"[selftest] {len(recs)} 回、{el:.0f} 秒: {res}")
+        rp = [r["reposition"] for r in recs if "reposition" in r]
+        errs = [x["rounds"][-1].get("err_mm") for x in rp if x.get("ok")]
+        print(f"[selftest] 始めの位置への戻り: 止まったあとの誤差 最大 {max(errs):.0f} mm、直しの回数 {[len(x['rounds']) for x in rp]}")
+        by = {r["k"]: r for r in recs}
+        ok = True
+
+        def check(name, cond):
+            nonlocal ok
+            ok &= bool(cond)
+            print(f"  {'OK' if cond else 'NG'} {name}")
+        check("4 回目（暴走）は範囲の外で中止して無効", by.get(4, {}).get("result") == "無効" and "範囲の外" in by[4].get("flags", []))
+        check("6 回目（0.8 秒見えない）は追跡の途切れで無効", by.get(6, {}).get("result") == "無効" and "追跡の途切れ" in by[6].get("flags", []))
+        fall = [r for r in recs if r["result"] == "転倒"]
+        check("転倒を数え、本人の合図のあと続けた", len(fall) == 1 and fall[0]["k"] < len(recs))
+        for d in ORDER:
+            check(f"{DIRS[d][3]}: 有効が {ns.min_valid} 回以上", sum(r["dir"] == d and r["result"] == "有効" for r in recs) >= ns.min_valid)
+        # 移動量の正しさ: 偽の機体の本当の動き（前の回の終わり → 次の回の始めの間は戻り）と比べる代わりに、
+        # 前進の量が見込み（0.3 × 0.55 × 4 s ≈ 0.66 m 前後）に近く、旋回の向きの変化が 0.5 × 0.9 × 3 s ≈ 77° 前後か
+        fw = [r["along_m"] for r in recs if r["dir"] == "forward" and r["result"] == "有効"]
+        tl = [r["heading_change_deg"] for r in recs if r["dir"] == "turn_left" and r["result"] == "有効"]
+        check(f"前進の量がもっともらしい {np.round(fw, 3).tolist()}", all(0.5 < v < 0.8 for v in fw))
+        check(f"左旋回の向きの変化がもっともらしい {np.round(tl, 1).tolist()}", all(60 < v < 95 for v in tl))
+        check("戻りは 5 cm 以内", max(errs) <= 50.0)
+        (out / "runs.jsonl").exists() and cmd_report(argparse.Namespace(session=str(out)))
+    print(f"auto_measure selftest: {'OK' if ok else 'NG'}")
+    return 0 if ok else 1
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sp = p.add_subparsers(dest="cmd", required=True)
+    s = sp.add_parser("run")
+    s.add_argument("--calib", required=True)
+    s.add_argument("--layout", required=True, help="real.overhead_cam layout の出力（robot_height_m は定規の値）")
+    s.add_argument("--dev", default="/dev/video0")
+    s.add_argument("--fps", type=int, default=30)
+    s.add_argument("--out", default=None, help="既定 experiments/real/<日付>_auto")
+    s.add_argument("--exp", default="khr-quadruped31-s2")
+    s.add_argument("--ckpt", type=int, default=3999)
+    s.add_argument("--rounds", type=int, default=5)
+    s.add_argument("--dirs", nargs="+", default=ORDER, choices=ORDER)
+    s.add_argument("--rest-s", type=float, default=60.0, help="1 巡ごとの休み（初期姿勢で保持）")
+    s.add_argument("--min-valid", type=int, default=3)
+    s.add_argument("--max-attempts", type=int, default=8)
+    s.add_argument("--final-tol-mm", type=float, default=50.0)
+    s.add_argument("--final-tol-deg", type=float, default=5.0)
+    s.add_argument("--reposition-rounds", type=int, default=3)
+    s.add_argument("--return-timeout-s", type=float, default=40.0)
+    s.add_argument("--area-margin-m", type=float, default=0.15, help="始めの位置と見込みの道を、画面の端からこれだけ内側に")
+    s.add_argument("--edge-margin-m", type=float, default=0.10, help="測る回の途中で、マーカーが画面の端にこれより近づいたら中止")
+    s.add_argument("--max-minutes", type=float, default=120.0)
+    s.add_argument("--quiet", action="store_true", help="声を出さない")
+    s = sp.add_parser("report")
+    s.add_argument("session")
+    s = sp.add_parser("selftest")
+    s.add_argument("--out", default=None, help="記録と図を残すフォルダ（既定は一時フォルダ）")
+    a = p.parse_args(argv)
+    return {"run": cmd_run, "report": cmd_report, "selftest": cmd_selftest}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,550 @@
+"""測定の自動化（2026-12-09）: 真上の USB の Web カメラで、機体の背中のマーカーの位置と向きをその場で出す部品。
+
+本人の依頼（12/9）「USB の Web カメラは研究室にあるので、これを PC と繋いでやりたい」。計画は experiments/real/auto_measure/PLAN.md。
+マーカーの検出と床の座標への直し方は real/marker_track.py と同じ（ID 0 が機体、10〜15 が床、4×4_50 の辞書）。
+
+  python -m real.overhead_cam check [--dev /dev/video0] [--preview]   # つないだカメラの型・形式・fps・明るさ・ピント・写ったマーカー
+  python -m real.overhead_cam calib --out real/calib/overhead_cam.json  # 校正の板（ChArUco）を 30 秒ほど動かして写す → 内部パラメータ
+  python -m real.overhead_cam layout --calib C --out L.json [--robot-height 0.215] [--check 10,12,2.000]
+      # 床のマーカーの位置関係とカメラの高さ・傾きを 3 秒の動画から求める（メジャーの代わり。--check で 1 か所だけ確かめる）
+  python -m real.overhead_cam selftest                                 # 合成画像で、配置の推定と移動量の誤差を確かめる
+
+床の座標: カメラの真下が原点、画面の右が +x、画面の上が +y（z は上）。真上から撮るので、画面の長い辺（x）を前進の向きにそろえる。
+時刻はすべて time.monotonic（walk_session の記録と同じ時計）。
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import re
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from khr_common.paths import REPO_ROOT
+from real.marker_track import (ARUCO, DICT, FLOOR_IDS, ROBOT_ID, calibrate, detector, floor_points, marker_xy_yaw, ray_plane,
+                               render)
+
+RAW = REPO_ROOT / "real" / "data" / "raw" / "auto_measure"      # 録画・写真（git に入れない）
+FFMPEG = str(Path.home() / ".local" / "bin" / "ffmpeg")
+R0 = np.diag([1.0, -1.0, -1.0])     # 床 → カメラ（傾きなし）: カメラの x = 床の x、y = −床の y（画面の下）、z = −床の z（真下を見る）
+
+
+# ---- V4L2 の設定（v4l-utils の v4l2-ctl） ----------------------------------------------------------------
+def v4l2(dev: str, *args: str) -> str:
+    try:
+        return subprocess.run(["v4l2-ctl", "-d", dev, *args], capture_output=True, text=True, timeout=10).stdout
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return ""
+
+
+def v4l2_controls(dev: str) -> dict:
+    """{名前: {"value": 今の値, "min", "max", "default"}}"""
+    out = {}
+    for line in v4l2(dev, "--list-ctrls").splitlines():
+        m = re.match(r"\s*(\w+)\s+0x[0-9a-f]+\s+\((\w+)\)\s*:(.*)", line)
+        if not m:
+            continue
+        kv = dict(re.findall(r"(\w+)=(-?\d+)", m.group(3)))
+        out[m.group(1)] = {k: int(v) for k, v in kv.items()} | {"type": m.group(2)}
+    return out
+
+
+def fix_settings(dev: str, exposure_100us: int | None = 83, gain: int | None = None, powerline_hz: int = 60) -> dict:
+    """自動の露出・ピント・白のつり合いを切って固定する。露出の既定 8.3 ms は 60 Hz の照明のちらつき（1/120 s）にそろえた値
+    （0.3 m/s で 2.5 mm のぶれ）。ピントは自動で合ったところで止める。名前はカメラとカーネルの版で違うので両方を試す。"""
+    c = v4l2_controls(dev)
+    applied = {}
+
+    def put(name, val):
+        if name in c and val is not None:
+            v4l2(dev, "-c", f"{name}={int(val)}")
+            applied[name] = int(val)
+    if "power_line_frequency" in c:
+        put("power_line_frequency", 2 if powerline_hz == 60 else 1)
+    for n in ("focus_automatic_continuous", "focus_auto"):
+        if n in c:
+            put(n, 1)
+            time.sleep(2.0)                         # 自動で合わせてから止める
+            put(n, 0)
+    for n, manual in (("auto_exposure", 1), ("exposure_auto", 1)):
+        put(n, manual)
+    for n in ("exposure_time_absolute", "exposure_absolute"):
+        put(n, exposure_100us)
+    for n in ("white_balance_automatic", "white_balance_temperature_auto"):
+        put(n, 0)
+    for n in ("exposure_dynamic_framerate", "exposure_auto_priority"):
+        put(n, 0)                                   # 暗いときに fps を落とさない
+    put("gain", gain)
+    after = v4l2_controls(dev)
+    return {"applied": applied, "now": {k: v.get("value") for k, v in after.items()}}
+
+
+# ---- カメラ（本物と偽物が同じ形: start / stop / latest） ----------------------------------------------------
+class Camera:
+    """USB のカメラを別の流れで読み続け、最新のフレームを時刻付きで持つ。record_dir を渡すと録画し（H.264）、
+    フレームごとの時刻を cam_t.csv に書く（あとで同じ動画から測り直せるように）。"""
+
+    def __init__(self, dev: str = "/dev/video0", size=(1920, 1080), fps: int = 30, record_dir: Path | None = None):
+        self.dev, self.size, self.fps, self.record_dir = dev, size, fps, record_dir
+        self._lock = threading.Lock()
+        self._latest = None
+        self._stop = False
+        self.n = 0
+        self.t_first = None
+
+    def start(self):
+        cap = cv2.VideoCapture(self.dev, cv2.CAP_V4L2)
+        if not cap.isOpened():
+            raise RuntimeError(f"カメラ {self.dev} を開けません")
+        cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.size[0])
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.size[1])
+        cap.set(cv2.CAP_PROP_FPS, self.fps)
+        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        ok, fr = cap.read()
+        if not ok:
+            raise RuntimeError("カメラから読めません")
+        self.size = (fr.shape[1], fr.shape[0])
+        self.cap = cap
+        self.ff = self.tcsv = None
+        if self.record_dir is not None:
+            self.record_dir.mkdir(parents=True, exist_ok=True)
+            self.ff = subprocess.Popen([FFMPEG, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s",
+                                        f"{self.size[0]}x{self.size[1]}", "-r", str(self.fps), "-i", "-", "-c:v", "libx264",
+                                        "-preset", "ultrafast", "-crf", "18", str(self.record_dir / "cam.mp4")], stdin=subprocess.PIPE)
+            self.tcsv = open(self.record_dir / "cam_t.csv", "w")
+            self.tcsv.write("frame,t_mono\n")
+        self.th = threading.Thread(target=self._loop, daemon=True)
+        self.th.start()
+        return self
+
+    def _loop(self):
+        while not self._stop:
+            ok, fr = self.cap.read()
+            t = time.monotonic()
+            if not ok:
+                time.sleep(0.005)
+                continue
+            g = cv2.cvtColor(fr, cv2.COLOR_BGR2GRAY)
+            with self._lock:
+                self._latest = (t, g, self.n)
+            if self.ff is not None:
+                self.ff.stdin.write(fr.tobytes())
+                self.tcsv.write(f"{self.n},{t:.6f}\n")
+            self.t_first = self.t_first or t
+            self.n += 1
+
+    def latest(self):
+        with self._lock:
+            return self._latest
+
+    def measured_fps(self) -> float:
+        lt = self.latest()
+        return 0.0 if lt is None or self.n < 2 else (self.n - 1) / max(lt[0] - self.t_first, 1e-6)
+
+    def stop(self):
+        self._stop = True
+        self.th.join(2.0)
+        self.cap.release()
+        if self.ff is not None:
+            self.ff.stdin.close()
+            self.ff.wait()
+            self.tcsv.close()
+
+
+class FakeCamera:
+    """実機なしの試験用: pose_fn() が返す本当の位置と向き (x, y, ψ) の機体のマーカーを、床のマーカーと一緒に合成画像に描く。"""
+
+    def __init__(self, K, R, t, layout: dict, pose_fn, size=(1280, 720), fps: float = 15.0, noise: float = 3.0, seed: int = 0):
+        self.K, self.R, self.t, self.layout, self.pose_fn, self.size, self.fps = K, R, t, layout, pose_fn, size, fps
+        self.noise = noise
+        self.rng = np.random.default_rng(seed)
+        self.fp = floor_points(layout)
+        self.mk = {i: ARUCO.generateImageMarker(DICT, i, 240) for i in list(self.fp) + [ROBOT_ID]}
+        self._latest = None
+        self._lock = threading.Lock()
+        self._stop = False
+        self.n = 0
+
+    def frame(self, pose):
+        quads = [(self.mk[i], self.fp[i]) for i in self.fp]
+        if pose is not None:
+            x, y, psi = pose
+            r, h = self.layout["robot_size_m"] / 2, self.layout["robot_height_m"]
+            c, s = math.cos(psi), math.sin(psi)
+            loc = [(r, r), (r, -r), (-r, -r), (-r, r)]              # 左上・右上・右下・左下（上 = 前）
+            quads.append((self.mk[ROBOT_ID], np.array([[x + c * f - s * l, y + s * f + c * l, h] for f, l in loc])))
+        g = render(self.K, self.R, self.t, quads, self.size)
+        return np.clip(g + self.rng.normal(0, self.noise, g.shape), 0, 255).astype(np.uint8)
+
+    def start(self):
+        self.th = threading.Thread(target=self._loop, daemon=True)
+        self.th.start()
+        return self
+
+    def _loop(self):
+        nxt = time.monotonic()
+        while not self._stop:
+            t = time.monotonic()
+            g = self.frame(self.pose_fn())
+            with self._lock:
+                self._latest = (t, g, self.n)
+            self.n += 1
+            nxt += 1.0 / self.fps
+            time.sleep(max(0.0, nxt - time.monotonic()))
+
+    def latest(self):
+        with self._lock:
+            return self._latest
+
+    def stop(self):
+        self._stop = True
+        self.th.join(2.0)
+
+
+def detect_all(gray, det=None) -> dict:
+    """{ID: 4 隅 (4, 2)}"""
+    corners, ids, _ = (det or detector()).detectMarkers(gray)
+    return {} if ids is None else {int(i): c.reshape(4, 2) for c, i in zip(corners, ids.ravel())}
+
+
+# ---- 位置と向き ----------------------------------------------------------------------------------------
+class PoseEstimator:
+    """フレーム → 機体のマーカーの (x, y, ψ)（床の座標、ψ は折り返しのある角度）。カメラの姿勢は layout の推定値で固定し、
+    床のマーカーで時々確かめる（ずれていれば cam_shift_mm が大きくなる）。"""
+
+    def __init__(self, calib: dict, layout: dict):
+        self.K, self.dist = np.array(calib["K"]), np.array(calib["dist"])
+        self.layout = layout
+        self.fp = floor_points(layout)
+        self.h = float(layout["robot_height_m"])
+        self.R, self.t = camera_pose_from_layout(layout)
+        self.det = detector()
+        self.size = tuple(calib.get("size", (1920, 1080)))
+
+    def detect(self, gray):
+        return detect_all(gray, self.det)
+
+    def robot_pose(self, rc: np.ndarray, h: float | None = None):
+        c, yaw = marker_xy_yaw(ray_plane(rc, self.K, self.dist, self.R, self.t, self.h if h is None else h)[:, :2])
+        return float(c[0]), float(c[1]), yaw
+
+    def cam_shift_mm(self, found: dict) -> float | None:
+        obj = [self.fp[i] for i in found if i in self.fp]
+        img = [found[i] for i in found if i in self.fp]
+        if len(obj) < 2:
+            return None
+        ok, rv, tv = cv2.solvePnP(np.concatenate(obj), np.concatenate(img), self.K, self.dist, flags=cv2.SOLVEPNP_SQPNP)
+        if not ok:
+            return None
+        R, _ = cv2.Rodrigues(rv)
+        return float(np.linalg.norm((-R.T @ tv.ravel()) - (-self.R.T @ self.t)) * 1000)
+
+    def edge_margin_px(self, rc: np.ndarray) -> float:
+        """機体のマーカーの 4 隅から画面の端までの近さ（画素、いちばん近いもの）"""
+        W, H = self.size
+        return float(min(rc[:, 0].min(), W - 1 - rc[:, 0].max(), rc[:, 1].min(), H - 1 - rc[:, 1].max()))
+
+    def px_per_m(self) -> float:
+        """背中のマーカーの高さで、画面の真ん中の 1 m が何画素か（端の余裕を画素で決めるため）"""
+        cz = (-self.R.T @ self.t)[2]
+        return float(self.K[0, 0] / max(cz - self.h, 1e-3))
+
+    def __call__(self, gray) -> dict:
+        found = self.detect(gray)
+        rc = found.get(ROBOT_ID)
+        out = {"pose": None, "n_floor": sum(i in self.fp for i in found), "found": found}
+        if rc is not None:
+            out["pose"] = self.robot_pose(rc)
+            out["edge_px"] = self.edge_margin_px(rc)
+        return out
+
+
+def camera_pose_from_layout(layout: dict) -> tuple[np.ndarray, np.ndarray]:
+    cam = layout["camera"]
+    R = cv2.Rodrigues(np.array([math.radians(cam["tilt_deg"][0]), math.radians(cam["tilt_deg"][1]), 0.0]))[0] @ R0
+    C = np.array([0.0, 0.0, cam["height_m"]])
+    return R, -R @ C
+
+
+# ---- 床のマーカーの配置を動画から求める（メジャーの代わり） ------------------------------------------------------
+def estimate_layout(frames, K, dist, floor_size: float, ids=FLOOR_IDS, min_frac: float = 0.5) -> dict:
+    """カメラを固定して写した数秒のフレームから、床のマーカーの (x, y, 向き) とカメラの高さ・傾きを同時に求める。
+    未知数: カメラの高さ H と傾き 2 つ、床のマーカーごとの x・y・向き。原点はカメラの真下、x は画面の右の向き（床の面内の
+    3 つの自由度はこれで決める）。大きさは印刷したマーカーの一辺で決まるので、印刷の一辺を定規で確かめておく。
+    観測は、フレームごとに検出した 4 隅の中央値（固定のカメラ）を、ゆがみを除いた正規化の座標に直したもの。"""
+    from scipy.optimize import least_squares
+    det = detector()
+    obs: dict[int, list] = {}
+    n = 0
+    for g in frames:
+        n += 1
+        corners, fid, _ = det.detectMarkers(g)
+        if fid is None:
+            continue
+        for c, i in zip(corners, fid.ravel()):
+            if int(i) in ids:
+                obs.setdefault(int(i), []).append(c.reshape(4, 2))
+    keep = {i: np.array(v) for i, v in obs.items() if len(v) >= min_frac * n}
+    if len(keep) < 3:
+        raise RuntimeError(f"床のマーカーが {len(keep)} 個しか安定して写っていない（3 個以上要る）: {sorted(obs)}")
+    med = {i: np.median(v, axis=0) for i, v in keep.items()}
+    jitter_px = float(np.median([np.median(np.linalg.norm(v - med[i], axis=2)) for i, v in keep.items()]))
+    nrm = {i: cv2.undistortPoints(m.reshape(-1, 1, 2).astype(np.float64), K, dist).reshape(4, 2) for i, m in med.items()}
+    order = sorted(nrm)
+    s = floor_size / 2
+    loc = np.array([(-s, s), (s, s), (s, -s), (-s, -s)])
+    # 初期値: 傾きなし、高さはマーカーの見かけの一辺から
+    side = [np.mean([np.linalg.norm(nrm[i][k] - nrm[i][(k + 1) % 4]) for k in range(4)]) for i in order]
+    H0 = float(np.median([floor_size / sd for sd in side]))
+    x0 = [H0, 0.0, 0.0]
+    for i in order:
+        c = nrm[i].mean(0)
+        e = nrm[i][1] - nrm[i][0]                                       # 上の辺（左 → 右）、画面の下が +v
+        x0 += [c[0] * H0, -c[1] * H0, math.atan2(-e[1], e[0])]
+
+    def proj(p):
+        H, a, b = p[:3]
+        R = cv2.Rodrigues(np.array([a, b, 0.0]))[0] @ R0
+        res = []
+        for k, i in enumerate(order):
+            x, y, th = p[3 + 3 * k:6 + 3 * k]
+            c, sn = math.cos(th), math.sin(th)
+            P = np.c_[x + c * loc[:, 0] - sn * loc[:, 1], y + sn * loc[:, 0] + c * loc[:, 1], np.zeros(4)]
+            q = (P - [0.0, 0.0, H]) @ R.T
+            res.append(q[:, :2] / q[:, 2:3] - nrm[i])
+        return np.concatenate(res).ravel()
+    sol = least_squares(proj, np.array(x0), method="lm")
+    p = sol.x
+    rms_px = float(np.sqrt(np.mean(sol.fun ** 2)) * K[0, 0])
+    floor = {str(i): [round(float(p[3 + 3 * k]), 4), round(float(p[4 + 3 * k]), 4), round(math.degrees(float(p[5 + 3 * k])), 2)]
+             for k, i in enumerate(order)}
+    H = float(p[0])
+    return {"floor_size_m": floor_size, "floor": floor,
+            "camera": {"height_m": round(H, 4), "tilt_deg": [round(math.degrees(float(p[1])), 3), round(math.degrees(float(p[2])), 3)]},
+            "fit_rms_px": round(rms_px, 3), "frames": n, "jitter_px": round(jitter_px, 3),
+            "jitter_mm": round(jitter_px / K[0, 0] * H * 1000, 2),
+            "frame": "カメラの真下が原点、画面の右が +x、画面の上が +y（m、向きは deg）"}
+
+
+def robot_height_from_image(est: PoseEstimator, rcs: list[np.ndarray], size_m: float) -> float | None:
+    """止まっている機体のマーカーの 4 隅（何フレームか）から、一辺が実寸になる高さ。参考の値（定規の値を使う）。"""
+    if not rcs:
+        return None
+    rc = np.median(np.array(rcs), axis=0)
+    lo, hi = 0.0, 0.6
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        P4 = ray_plane(rc, est.K, est.dist, est.R, est.t, mid)[:, :2]
+        sd = np.mean([np.linalg.norm(P4[i] - P4[(i + 1) % 4]) for i in range(4)])
+        lo, hi = (mid, hi) if sd > size_m else (lo, mid)
+    return (lo + hi) / 2
+
+
+def visible_area(est: PoseEstimator, margin_m: float = 0.0) -> list[list[float]]:
+    """背中のマーカーの高さで画面に入る床の範囲の 4 隅（床の座標）。margin_m だけ内側。"""
+    W, H = est.size
+    m = margin_m * est.px_per_m()
+    px = np.array([[m, m], [W - 1 - m, m], [W - 1 - m, H - 1 - m], [m, H - 1 - m]])
+    return ray_plane(px, est.K, est.dist, est.R, est.t, est.h)[:, :2].round(3).tolist()
+
+
+# ---- コマンド -------------------------------------------------------------------------------------------
+def grab(cam, seconds: float, every: int = 1) -> list[np.ndarray]:
+    out, last, t0 = [], -1, time.monotonic()
+    while time.monotonic() - t0 < seconds:
+        lt = cam.latest()
+        if lt is not None and lt[2] != last:
+            last = lt[2]
+            if lt[2] % every == 0:
+                out.append(lt[1])
+        time.sleep(0.003)
+    return out
+
+
+def cmd_check(a) -> int:
+    print(v4l2(a.dev, "--info").strip() or "[warn] v4l2-ctl で情報を読めません")
+    fmts = v4l2(a.dev, "--list-formats-ext")
+    mj = re.findall(r"Size: Discrete (\d+)x(\d+)", fmts.split("'MJPG'")[1] if "'MJPG'" in fmts else "")
+    print(f"[info] MJPG の大きさ: {sorted({(int(w), int(h)) for w, h in mj}, reverse=True)[:6]}")
+    c = v4l2_controls(a.dev)
+    print(f"[info] 設定できる項目: {', '.join(sorted(c))}")
+    if a.fix:
+        print(f"[info] 固定: {fix_settings(a.dev, a.exposure, a.gain)['applied']}")
+    cam = Camera(a.dev, (a.width, a.height), a.fps).start()
+    try:
+        frames = grab(cam, 3.0)
+        print(f"[info] 実際の大きさ {cam.size[0]}×{cam.size[1]}、fps {cam.measured_fps():.1f}")
+        g = frames[-1]
+        sharp = float(cv2.Laplacian(g, cv2.CV_64F).var())
+        found = detect_all(g)
+        print(f"[info] 明るさ（平均）{g.mean():.0f}/255、飽和 {np.mean(g >= 250) * 100:.1f} %、ピントの目安（ラプラシアンの分散）{sharp:.0f}")
+        print(f"[info] 写ったマーカー: 床 {sorted(i for i in found if i in FLOOR_IDS)}、機体 {'あり' if ROBOT_ID in found else 'なし'}")
+        RAW.mkdir(parents=True, exist_ok=True)
+        snap = RAW / f"snap_{time.strftime('%Y%m%d_%H%M%S')}.png"
+        cv2.imwrite(str(snap), g)
+        print(f"[ok  ] 写真 {snap.relative_to(REPO_ROOT)}")
+        if a.preview:
+            print("[info] プレビュー（q で終わる）")
+            while True:
+                lt = cam.latest()
+                img = cv2.cvtColor(lt[1], cv2.COLOR_GRAY2BGR)
+                corners, ids, _ = detector().detectMarkers(lt[1])
+                if ids is not None:
+                    ARUCO.drawDetectedMarkers(img, corners, ids)
+                cv2.imshow("overhead_cam", cv2.resize(img, (img.shape[1] // 2, img.shape[0] // 2)))
+                if cv2.waitKey(30) & 0xFF == ord("q"):
+                    break
+            cv2.destroyAllWindows()
+    finally:
+        cam.stop()
+    return 0
+
+
+def cmd_calib(a) -> int:
+    cam = Camera(a.dev, (a.width, a.height), a.fps).start()
+    try:
+        subprocess.run(["spd-say", "-l", "ja", "校正の板を、いろいろな向きと場所で、ゆっくり動かしてください"], check=False)
+        print(f"[info] {a.seconds:.0f} 秒、校正の板（ChArUco）を画面のいろいろな場所・傾きでゆっくり動かす")
+        frames = grab(cam, a.seconds, every=3)
+    finally:
+        cam.stop()
+    c = calibrate([(k, g) for k, g in enumerate(frames)], every=1)
+    c["dev_info"] = v4l2(a.dev, "--info").strip().splitlines()[:6]
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(a.out).write_text(json.dumps(c, indent=1, ensure_ascii=False))
+    W = c["size"][0]
+    print(f"[ok  ] 再投影誤差 {c['rms_px']} px（{c['frames']} 枚）、横の画角 {math.degrees(2 * math.atan(W / 2 / c['K'][0][0])):.1f}° → {a.out}")
+    return 0
+
+
+def cmd_layout(a) -> int:
+    calib = json.loads(Path(a.calib).read_text())
+    K, dist = np.array(calib["K"]), np.array(calib["dist"])
+    cam = Camera(a.dev, tuple(calib["size"]), a.fps).start()
+    try:
+        frames = grab(cam, a.seconds)
+    finally:
+        cam.stop()
+    lay = estimate_layout(frames, K, dist, a.floor_size)
+    lay["robot_size_m"] = a.robot_size
+    lay["robot_height_m"] = a.robot_height
+    est = PoseEstimator(calib, lay)
+    rcs = [f[ROBOT_ID] for f in (est.detect(g) for g in frames[::3]) if ROBOT_ID in f]
+    h_img = robot_height_from_image(est, rcs, a.robot_size)
+    lay["robot_height_from_image_m"] = None if h_img is None else round(h_img, 4)
+    lay["visible_area_at_robot_height"] = visible_area(est)
+    if a.check:
+        i, j, d = a.check.split(",")
+        pi, pj = np.array(lay["floor"][i][:2]), np.array(lay["floor"][j][:2])
+        lay["tape_check"] = {"pair": [i, j], "tape_m": float(d), "image_m": round(float(np.linalg.norm(pi - pj)), 4)}
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(a.out).write_text(json.dumps(lay, indent=1, ensure_ascii=False))
+    print(json.dumps({k: lay[k] for k in ("camera", "fit_rms_px", "jitter_mm", "robot_height_from_image_m")}, ensure_ascii=False))
+    if "tape_check" in lay:
+        tc = lay["tape_check"]
+        print(f"[info] メジャー {tc['tape_m']:.3f} m・画像 {tc['image_m']:.3f} m（差 {(tc['image_m'] - tc['tape_m']) * 1000:+.1f} mm）")
+    print(f"[ok  ] {a.out}")
+    return 0
+
+
+def synthetic_setup(seed: int = 0, size=(1920, 1080), hfov_deg: float = 70.0, H: float = 1.62):
+    """合成の配置: 高さ H のカメラを少し傾け（3°・−2°）、床の座標から 2° 回して置く。床のマーカー 150 mm を画面の縁の内側に 6 枚。"""
+    W, Hh = size
+    f = (W / 2) / math.tan(math.radians(hfov_deg / 2))
+    K = np.array([[f, 0, W / 2], [0, f, Hh / 2], [0, 0, 1.0]])
+    rng = np.random.default_rng(seed)
+    yaw = math.radians(2.0)
+    Rz = np.array([[math.cos(yaw), -math.sin(yaw), 0], [math.sin(yaw), math.cos(yaw), 0], [0, 0, 1]])
+    R = cv2.Rodrigues(np.array([math.radians(3.0), math.radians(-2.0), 0.0]))[0] @ R0 @ Rz.T
+    C = np.array([0.05, -0.03, H])
+    t = -R @ C
+    xs, ys = 0.68 * H * W / 2 / f, 0.55 * H * Hh / 2 / f          # 画面の縁の少し内側（傾きと位置のずれの分を残す）
+    floor = {str(10 + k): [round(float(x + rng.normal(0, 0.02)), 3), round(float(y + rng.normal(0, 0.02)), 3), float(rng.uniform(-20, 20))]
+             for k, (x, y) in enumerate([(-xs, -ys), (0, -ys), (xs, -ys), (-xs, ys), (0, ys), (xs, ys)])}
+    layout = {"floor_size_m": 0.15, "robot_size_m": 0.08, "robot_height_m": 0.215, "floor": floor}
+    return K, R, t, layout, size
+
+
+def cmd_selftest(a) -> int:
+    K, R, t, true_layout, size = synthetic_setup()
+    fake = FakeCamera(K, R, t, true_layout, lambda: None, size=size)
+    frames = [fake.frame(None) for _ in range(15)]
+    lay = estimate_layout(frames, K, np.zeros(5), 0.15)
+    # 推定の床の座標と本当の床の座標を 2 次元の回転と平行移動で重ね、マーカーの位置の残りを見る
+    ids = sorted(lay["floor"])
+    A = np.array([lay["floor"][i][:2] for i in ids])
+    B = np.array([true_layout["floor"][i][:2] for i in ids])
+    Ac, Bc = A - A.mean(0), B - B.mean(0)
+    U, _, Vt = np.linalg.svd(Ac.T @ Bc)
+    Rr = (U @ Vt).T
+    res_mm = np.linalg.norm((Ac @ Rr.T) - Bc, axis=1) * 1000
+    cam_h_true = float((-R.T @ t)[2])
+    print(f"[selftest] 配置: 当てはめ {lay['fit_rms_px']} px、マーカーの位置の残り 最大 {res_mm.max():.2f} mm、"
+          f"カメラの高さ {lay['camera']['height_m']:.4f} m（真 {cam_h_true:.4f}）、傾き {lay['camera']['tilt_deg']}")
+    # 推定した配置で、機体の移動量（前進 1.2 m・右 0.4 m・向き −8°、横 0.9 m、その場で 170°）を測る
+    lay.update(robot_size_m=0.08, robot_height_m=0.215)
+    est = PoseEstimator({"K": K.tolist(), "dist": [0] * 5, "size": list(size)}, lay)
+    Rinv = Rr.T                                                      # 本当の床 → 推定の床の向き
+    def meas(p_true):
+        g = fake.frame(p_true)
+        r = est(g)
+        return r["pose"]
+    cases = [((-0.6, 0.15, 0.0), (0.6, -0.25, math.radians(-8))), ((0.45, 0.0, math.pi / 2), (-0.45, 0.05, math.pi / 2 + 0.05)),
+             ((0.0, 0.0, 0.0), (0.03, -0.02, math.radians(170)))]
+    ok = res_mm.max() < 3.0 and abs(lay["camera"]["height_m"] - cam_h_true) < 0.01
+    for p0, p1 in cases:
+        m0, m1 = meas(p0), meas(p1)
+        d_true = np.hypot(p1[0] - p0[0], p1[1] - p0[1])
+        d_meas = np.hypot(m1[0] - m0[0], m1[1] - m0[1])
+        dyaw = math.degrees((m1[2] - m0[2]) - (p1[2] - p0[2]))
+        dyaw = (dyaw + 180) % 360 - 180
+        print(f"[selftest] 移動 {d_true:.3f} m → 測った {d_meas:.4f} m（差 {(d_meas - d_true) * 1000:+.1f} mm）、向きの変化の差 {dyaw:+.2f}°")
+        ok &= abs(d_meas - d_true) < 0.005 and abs(dyaw) < 0.5
+    area = visible_area(est)
+    print(f"[selftest] 背中の高さで写る範囲（床の座標の 4 隅）: {area}")
+    # 配置の推定の当てはめは高さ 1.62 m のマーカー 6 枚・15 フレーム。印刷の一辺が 1 % 違うと距離も 1 % 違う（定規で確かめる）
+    print("[selftest] " + ("OK" if ok else "NG"))
+    return 0 if ok else 1
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sp = p.add_subparsers(dest="cmd", required=True)
+    for name in ("check", "calib", "layout"):
+        s = sp.add_parser(name)
+        s.add_argument("--dev", default="/dev/video0")
+        s.add_argument("--fps", type=int, default=30)
+        if name != "layout":
+            s.add_argument("--width", type=int, default=1920)
+            s.add_argument("--height", type=int, default=1080)
+    s = sp.choices["check"]
+    s.add_argument("--preview", action="store_true")
+    s.add_argument("--fix", action="store_true", help="自動の露出・ピント・白のつり合いを切って固定する")
+    s.add_argument("--exposure", type=int, default=83, help="露出 [100 µs]（83 = 8.3 ms）")
+    s.add_argument("--gain", type=int, default=None)
+    s = sp.choices["calib"]
+    s.add_argument("--out", required=True)
+    s.add_argument("--seconds", type=float, default=30.0)
+    s = sp.choices["layout"]
+    s.add_argument("--calib", required=True)
+    s.add_argument("--out", required=True)
+    s.add_argument("--seconds", type=float, default=3.0)
+    s.add_argument("--floor-size", type=float, default=0.15, help="床のマーカーの一辺 [m]（印刷を定規で確かめた値）")
+    s.add_argument("--robot-size", type=float, default=0.08)
+    s.add_argument("--robot-height", type=float, required=True, help="背中のマーカーの高さ [m]（四脚の初期姿勢で定規で測る）")
+    s.add_argument("--check", default=None, help="メジャーで測った 1 か所 \"ID,ID,距離m\"（例 10,12,2.000）")
+    sp.add_parser("selftest")
+    a = p.parse_args(argv)
+    return {"check": cmd_check, "calib": cmd_calib, "layout": cmd_layout, "selftest": cmd_selftest}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
