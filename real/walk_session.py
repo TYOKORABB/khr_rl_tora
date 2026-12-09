@@ -4,6 +4,7 @@
   python -m real.walk_session go --schedule 0:2,0.1:5,0.2:5,0.3:5,0:2   # 2) 方策を動かす（前進速度 m/s : 秒 の列）
   python -m real.walk_session status                  #    状態
   python -m real.walk_session stop                    # 3) 全サーボ脱力して終える
+  python -m real.walk_session abort                   #    歩いている途中なら止めて初期姿勢へ戻す（脱力しない。12/9）
   python -m real.walk_session replay-check            #    実機なし: Genesis の学習環境と観測を突き合わせる
 
 指令の列は「vx:秒」か「vx/vy/wz:秒」（例 0.1/0/0.3:4）。学習時の範囲（vx ±0.3, vy ±0.15, wz ±0.5）を超えると受け付けない。
@@ -24,6 +25,11 @@
     60 秒以上の連続歩行の試験のため）。--max-minutes で必ず終える。
   - 指令の列が終わったら 1 秒かけて初期姿勢に戻して保持する（stop で脱力）。
   - このプロセスが落ちても、改造ファームは 0.2 s で保持・1.2 s で全サーボ脱力に入る。
+外から渡す指令（12/9、測定の自動化。real/auto_measure.py が使う）:
+  request.json に {"live": true} を書くと、指令の列の代わりに live_cmd.json（{"id", "t": time.monotonic(), "cmd": [vx, vy, wz], "end"}）を
+  毎周期読んで歩く。指令は学習時の範囲に切り詰める。0.3 s より古ければ指令 0、1.0 s より古いか end なら終えて初期姿勢へ戻す。
+  abort ファイルがあれば、指令の列でも外からの指令でも、その場で終えて初期姿勢へ戻す（脱力しない）。
+  done_<id>.json に go の始まりと終わりの時刻（time.monotonic、カメラの時刻と同じ時計）と終わった理由を書く。
 記録: real/data/raw/walk_<時刻>.npz（方策の周期ごとの関節角・目標・IMU・指令・行動）、要約 experiments/real/<日付>_walk/walk_<時刻>.json。
 """
 
@@ -50,6 +56,7 @@ from real.pose_session import echo_rtt_ms, hold_packet, write_json
 
 RUN_DIR = REPO_ROOT / "real" / "data" / "raw" / "walk_session"
 LOG_ROOT = REPO_ROOT / "logs"
+SUMMARY_ROOT = REPO_ROOT / "experiments" / "real"   # 要約の置き場（selftest は一時フォルダに差し替える）
 POLICY_ROOT = REPO_ROOT / "real" / "policies"   # 実機に載せた方策の凍結コピー（logs/ が無い PC でも動かせるように）
 
 
@@ -78,6 +85,7 @@ LIMIT_MARGIN = 0.03        # rad（計画書の可動域の余裕と同じ）
 FALL_DEG, FALL_HOLD_S = 45.0, 0.3
 ERR_DEG, ERR_HOLD_S = 30.0, 0.5
 MAX_SCHEDULE_S = 40.0
+LIVE_STALE_S, LIVE_END_S = 0.3, 1.0   # 外からの指令: これより古ければ 0、さらに古ければ終える（12/9）
 LONG_SCHEDULE_S = 120.0    # go --long のときの上限（連続歩行の試験、2026-10-28）
 NOMINAL_DOWN = np.array([1.0, 0.0, 0.0])   # 四脚の公称姿勢で base 座標に見える重力
 
@@ -238,6 +246,7 @@ def cmd_serve(a) -> int:
             time.sleep(0.005)
     link = Link(a.recv_port, esp_ip=esp_ip, send_port=a.send_port)
     tx, log = [], []
+    log_t, go_marks = [], []        # 12/9: 方策の周期ごとの time.monotonic（カメラと同じ時計）と、go ごとの始まりと終わり
     seq = echo = 0
     t_start = time.monotonic()
     reason = "?"
@@ -332,31 +341,59 @@ def cmd_serve(a) -> int:
                         rq.unlink()
                     else:                                             # 初めて初期姿勢に着いたら、指定の列をすぐ始める（1 回だけ）
                         req, auto_go = {"id": "auto", "schedule": auto_go}, None
-                    sched = parse_schedule(req["schedule"], float(req.get("max_s", MAX_SCHEDULE_S)))
+                    (RUN_DIR / "abort").unlink(missing_ok=True)       # 前の回の中止の合図が残っていても今の回は止めない
+                    live = bool(req.get("live"))
+                    max_go_s = min(float(req.get("max_s", MAX_SCHEDULE_S)), LONG_SCHEDULE_S)
+                    sched = None if live else parse_schedule(req["schedule"], max_go_s)
                     ob.reset(q)
                     t_go = now
                     last_k = None
-                    state.update(phase="walking", schedule=req["schedule"], go_id=req["id"])
-                    print(f"[info] 歩行開始: {req['schedule']}", flush=True)
+                    state.update(phase="walking", schedule="live" if live else req["schedule"], go_id=req["id"])
+                    print(f"[info] 歩行開始: {'外からの指令' if live else req['schedule']}", flush=True)
                 send(target)
             elif state["phase"] == "walking":
                 # 方策は 20 ms ごと（ループ 2 回に 1 回）
                 k = int(round((now - t_go) / 0.01))
                 elapsed = now - t_go
                 acc, cmd = 0.0, np.zeros(3)
-                for c, sec in sched:
-                    if elapsed < acc + sec:
-                        cmd = c
-                        break
-                    acc += sec
-                else:
+                end_reason = None
+                if sched is not None:
+                    for c, sec in sched:
+                        if elapsed < acc + sec:
+                            cmd = c
+                            break
+                        acc += sec
+                    else:
+                        end_reason = "指令の列が終わった"
+                else:                                                 # 外からの指令（12/9）
+                    lc = None
+                    try:
+                        lc = json.loads((RUN_DIR / "live_cmd.json").read_text())
+                    except (FileNotFoundError, json.JSONDecodeError):
+                        pass
+                    if lc is not None and lc.get("id") != state["go_id"]:
+                        lc = None                                     # 前の回の書き残し
+                    age = math.inf if lc is None else now - float(lc["t"])
+                    if lc is not None and lc.get("end"):
+                        end_reason = "外からの指令が終わりを知らせた"
+                    elif elapsed > max_go_s:
+                        end_reason = f"外からの指令が {max_go_s:.0f} 秒を超えた"
+                    elif age > LIVE_END_S and elapsed > LIVE_END_S:
+                        end_reason = f"外からの指令が {LIVE_END_S} s 途絶えた"
+                    elif age <= LIVE_STALE_S:
+                        cmd = np.clip(np.asarray(lc["cmd"], dtype=np.float64)[:3], -np.array(CMD_LIMITS), np.array(CMD_LIMITS))
+                if end_reason is None and (RUN_DIR / "abort").exists():
+                    (RUN_DIR / "abort").unlink(missing_ok=True)
+                    end_reason = "中止が指示された"
+                if end_reason is not None:
                     cmd = None
-                if cmd is None:
                     state["phase"] = "to_stance_after"
                     back_from = target.copy()
                     t_back = now
-                    print("[info] 指令の列が終わったので初期姿勢へ戻す", flush=True)
-                    write_json(RUN_DIR / f"done_{state['go_id']}.json", {"ok": True, "reason": "指令の列が終わった", **stats})
+                    print(f"[info] {end_reason}ので初期姿勢へ戻す", flush=True)
+                    go_marks.append({"id": state["go_id"], "t_go_mono": t_go, "t_end_mono": now, "reason": end_reason})
+                    write_json(RUN_DIR / f"done_{state['go_id']}.json", {"ok": True, "reason": end_reason, "t_go_mono": t_go,
+                                                                         "t_end_mono": now, **stats})
                     send(target)
                     nxt = tick(nxt)
                     continue
@@ -371,6 +408,7 @@ def cmd_serve(a) -> int:
                         stats["limit_clamp_steps"] += 1
                     stats["policy_steps"] += 1
                     log.append(np.concatenate([[now - t_go], q, target, w, down, cmd, act, [ob.heading, tilt]]))
+                    log_t.append(now)
                 send(target)
                 # 安全: 転倒・関節の引っかかり
                 err = np.degrees(np.abs(q - target))
@@ -420,22 +458,25 @@ def cmd_serve(a) -> int:
         raw = RUN_DIR.parent / f"walk_{stamp}.npz"
         np.savez_compressed(raw, policy_log=np.array(log), joint_names=np.array(names),
                             t_rx=np.array([t for t, _ in rx_all]) - t_start, meridim=np.array([m for _, m in rx_all]),
-                            tx=np.array(tx, dtype=np.float64) - [t_start, 0, 0] if tx else np.zeros((0, 3)))
+                            tx=np.array(tx, dtype=np.float64) - [t_start, 0, 0] if tx else np.zeros((0, 3)),
+                            policy_t_mono=np.array(log_t), t_start_mono=t_start,
+                            go_marks=json.dumps(go_marks + ([{"id": state.get("go_id"), "t_go_mono": t_go, "t_end_mono": time.monotonic(),
+                                                              "reason": reason}] if state.get("phase") == "walking" else []), ensure_ascii=False))
         rtt = echo_rtt_ms(tx, rx_all)
-        summary = {"exp": a.exp, "ckpt": a.ckpt, "reason": reason, "schedule": state.get("schedule"), **stats,
+        summary = {"exp": a.exp, "ckpt": a.ckpt, "reason": reason, "schedule": state.get("schedule"), "n_go": len(go_marks), **stats,
                    "echo_rtt_ms": None if not len(rtt) else {"p50": round(float(np.median(rtt)), 1), "p99": round(float(np.percentile(rtt, 99)), 1)},
-                   "raw": str(raw.relative_to(REPO_ROOT)), "time": dt.datetime.now().isoformat(timespec="seconds")}
+                   "raw": str(raw.relative_to(REPO_ROOT)) if raw.is_relative_to(REPO_ROOT) else str(raw), "time": dt.datetime.now().isoformat(timespec="seconds")}
         if log:
             L = np.array(log)
             n = len(names)
             summary["walk_seconds"] = round(float(L[-1, 0]), 2)
             summary["mean_abs_action"] = round(float(np.abs(L[:, 1 + 2 * n + 9:1 + 3 * n + 9]).mean()), 3)
             summary["mean_tilt_deg"] = round(float(L[:, -1].mean()), 1)
-        out = REPO_ROOT / "experiments" / "real" / f"{dt.date.today():%Y%m%d}_walk" / f"walk_{stamp}.json"
+        out = SUMMARY_ROOT / f"{dt.date.today():%Y%m%d}_walk" / f"walk_{stamp}.json"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(summary, ensure_ascii=False, indent=1) + "\n")
         state["phase"] = "stopped"
-        status(reason=reason, summary=str(out.relative_to(REPO_ROOT)))
+        status(reason=reason, summary=str(out.relative_to(REPO_ROOT)) if out.is_relative_to(REPO_ROOT) else str(out))
     return 0
 
 
@@ -581,6 +622,156 @@ def cmd_stop(a) -> int:
     return 1
 
 
+def cmd_abort(a) -> int:
+    RUN_DIR.mkdir(parents=True, exist_ok=True)
+    (RUN_DIR / "abort").touch()
+    print("[ok  ] 中止を指示した（歩いていれば初期姿勢へ戻す。脱力はしない）")
+    return 0
+
+
+# ---- 別のプロセスから serve を使うための部品（12/9、測定の自動化 real/auto_measure.py） ------------------------------
+def request_go(schedule: str | None = None, live: bool = False, max_s: float = MAX_SCHEDULE_S) -> str:
+    """初期姿勢で保持中の serve に 1 回の歩行を頼み、その番号を返す。live なら send_live で指令を渡す。"""
+    s = server_status()
+    if not s or s["phase"] != "stance":
+        raise RuntimeError(f"serve が初期姿勢で保持中ではありません（{None if not s else s['phase']}）")
+    req = {"id": dt.datetime.now().strftime("%H%M%S%f"), "max_s": float(max_s)}
+    if live:
+        req["live"] = True
+    else:
+        parse_schedule(schedule, max_s)
+        req["schedule"] = schedule
+    write_json(RUN_DIR / "request.json", req)
+    return req["id"]
+
+
+def send_live(rid: str, cmd, end: bool = False) -> None:
+    write_json(RUN_DIR / "live_cmd.json", {"id": rid, "t": time.monotonic(), "cmd": [float(v) for v in cmd], "end": bool(end)})
+
+
+def request_abort() -> None:
+    (RUN_DIR / "abort").touch()
+
+
+def wait_done(rid: str, timeout: float) -> dict:
+    """go の終わりを待つ。{"ok": True, "reason", "t_go_mono", "t_end_mono", ...} か、serve が止まったら {"ok": False, "reason"}。"""
+    t_end = time.monotonic() + timeout
+    while time.monotonic() < t_end:
+        d = RUN_DIR / f"done_{rid}.json"
+        if d.exists():
+            return json.loads(d.read_text())
+        s = server_status()
+        if s and s["phase"] == "stopped":
+            return {"ok": False, "reason": s.get("reason"), "server_stopped": True}
+        time.sleep(0.02)
+    return {"ok": False, "reason": "終わりの知らせが来ない"}
+
+
+def wait_phase(phase: str, timeout: float) -> bool:
+    t_end = time.monotonic() + timeout
+    while time.monotonic() < t_end:
+        s = server_status()
+        if s and s["phase"] == phase:
+            return True
+        if s and s["phase"] == "stopped":
+            return False
+        time.sleep(0.02)
+    return False
+
+
+# ---- 実機なしの確かめ: 偽の ESP32 で、指令の列・外からの指令・途絶え・中止を通す（12/9） ------------------------------
+def cmd_selftest(a) -> int:
+    import tempfile
+    import threading
+
+    import real.step_response as sr
+    global RUN_DIR, SUMMARY_ROOT
+    keep = RUN_DIR, SUMMARY_ROOT
+    R = np.array(json.loads((REPO_ROOT / "real" / "calib" / "imu_mount.json").read_text())["r_mount"])
+    ok_all = True
+
+    def check(name, cond, info=""):
+        nonlocal ok_all
+        ok_all &= bool(cond)
+        print(f"  {'OK' if cond else 'NG'} {name} {info}", flush=True)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        RUN_DIR, SUMMARY_ROOT = Path(tmp) / "walk_session", Path(tmp) / "summary"
+        pc_port, esp_port = 43262, 43264
+        fake = sr.FakeServoEsp(pc_port, esp_port)
+        fake.grav = tuple(int(v) for v in np.round(-R.T @ NOMINAL_DOWN * 981))   # 四脚の公称姿勢の重力（傾き 0）
+        fake.start()
+        ns = argparse.Namespace(esp_ip="127.0.0.1", exp=a.exp, ckpt=a.ckpt, ramp_s=1.0, max_minutes=3.0, wait_file=None, limp_s=1.0,
+                                auto_go=None, recv_port=pc_port, send_port=esp_port)
+        th = threading.Thread(target=cmd_serve, args=(ns,), daemon=True)
+        th.start()
+        try:
+            check("初期姿勢で保持", wait_phase("stance", 30.0))
+            # 1) 指令の列
+            rid = request_go("0:0.5,0.2:0.5")
+            d1 = wait_done(rid, 10.0)
+            check("指令の列が終わる", d1.get("reason") == "指令の列が終わった", d1.get("reason"))
+            check("1.0 s で終わる", abs(d1.get("t_end_mono", 0) - d1.get("t_go_mono", 0) - 1.0) < 0.05,
+                  f"{d1.get('t_end_mono', 0) - d1.get('t_go_mono', 0):.3f} s")
+            # 2) 外からの指令（範囲を超える指令は切り詰める）→ 終わりの知らせ
+            wait_phase("stance", 5.0)
+            rid = request_go(live=True, max_s=20.0)
+            wait_phase("walking", 2.0)
+            t0 = time.monotonic()
+            while time.monotonic() - t0 < 1.0:
+                send_live(rid, (0.1, 0.0, 0.2) if time.monotonic() - t0 < 0.5 else (0.5, -0.5, 0.9))
+                time.sleep(0.05)
+            send_live(rid, (0, 0, 0), end=True)
+            d2 = wait_done(rid, 5.0)
+            check("外からの指令が終わりの知らせで終わる", d2.get("reason") == "外からの指令が終わりを知らせた", d2.get("reason"))
+            # 3) 外からの指令が途絶える
+            wait_phase("stance", 5.0)
+            rid = request_go(live=True, max_s=20.0)
+            wait_phase("walking", 2.0)
+            t0 = time.monotonic()
+            while time.monotonic() - t0 < 0.5:
+                send_live(rid, (0.0, 0.1, 0.0))
+                time.sleep(0.05)
+            t_last = time.monotonic()
+            d3 = wait_done(rid, 5.0)
+            check("途絶えたら終える", str(d3.get("reason", "")).endswith("途絶えた"), d3.get("reason"))
+            check("途絶えて約 1.0 s で終える", 0.9 < d3.get("t_end_mono", 0) - t_last < 1.2, f"{d3.get('t_end_mono', 0) - t_last:.3f} s")
+            # 4) 指令の列の途中で中止
+            wait_phase("stance", 5.0)
+            rid = request_go("0.2:10")
+            wait_phase("walking", 2.0)
+            time.sleep(1.0)
+            request_abort()
+            d4 = wait_done(rid, 5.0)
+            check("中止で終わる", d4.get("reason") == "中止が指示された", d4.get("reason"))
+            check("中止のあと初期姿勢で保持（脱力しない）", wait_phase("stance", 3.0))
+        finally:
+            (RUN_DIR / "stop").touch()
+            th.join(10.0)
+            fake.stop()
+        st = json.loads((RUN_DIR / "server.json").read_text())
+        check("stop で脱力して終える", st.get("phase") == "stopped" and st.get("reason") == "stop が指示された", st.get("reason"))
+        raw = sorted(RUN_DIR.parent.glob("walk_*.npz"))
+        z = np.load(raw[-1])
+        L, tm = z["policy_log"], z["policy_t_mono"]
+        marks = json.loads(str(z["go_marks"]))
+        n = len(z["joint_names"])
+        cmd = L[:, 1 + 2 * n + 6:1 + 2 * n + 9]
+        check("go の記録が 4 回", len(marks) == 4, str([m["reason"] for m in marks]))
+        check("方策の周期ごとの時刻がそろう", len(tm) == len(L))
+        g2 = (tm >= marks[1]["t_go_mono"]) & (tm <= marks[1]["t_end_mono"])
+        c2 = cmd[g2]
+        check("外からの指令が観測に入る（0.1, 0, 0.2）", np.any(np.all(np.isclose(c2, [0.1, 0.0, 0.2]), axis=1)))
+        check("範囲を超える指令は切り詰める（0.3, −0.15, 0.5）", np.any(np.all(np.isclose(c2, [0.3, -0.15, 0.5]), axis=1))
+              and np.abs(c2).max(0).tolist() <= [0.3 + 1e-9, 0.15 + 1e-9, 0.5 + 1e-9])
+        g3 = (tm >= marks[2]["t_go_mono"]) & (tm <= marks[2]["t_end_mono"])
+        stale = tm[g3] > t_last + LIVE_STALE_S + 0.05
+        check("途絶えて 0.3 s のあとは指令 0", stale.any() and np.allclose(cmd[g3][stale], 0.0))
+    RUN_DIR, SUMMARY_ROOT = keep
+    print(f"walk_session selftest: {'OK' if ok_all else 'NG'}")
+    return 0 if ok_all else 1
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -600,6 +791,10 @@ def main(argv=None) -> int:
     s.add_argument("--long", action="store_true", help="指令の列を 120 秒まで許す（連続歩行の試験）")
     sub.add_parser("status")
     sub.add_parser("stop")
+    sub.add_parser("abort")
+    s = sub.add_parser("selftest", help="実機なし: 偽の ESP32 で指令の列・外からの指令・途絶え・中止を通す")
+    s.add_argument("--exp", default="khr-quadruped31-s2")
+    s.add_argument("--ckpt", type=int, default=3999)
     s = sub.add_parser("replay-check")
     s.add_argument("--exp", default="khr-quadruped31-s2")
     s.add_argument("--ckpt", type=int, default=3999)
@@ -608,7 +803,7 @@ def main(argv=None) -> int:
     s.add_argument("--steps", type=int, default=150)
     s.add_argument("--closed-loop", action="store_true", help="こちらで作った観測（関節速度は差分）で方策を動かして歩けるか見る")
     a = p.parse_args(argv)
-    return {"serve": cmd_serve, "go": cmd_go, "status": cmd_status, "stop": cmd_stop,
+    return {"serve": cmd_serve, "go": cmd_go, "status": cmd_status, "stop": cmd_stop, "abort": cmd_abort, "selftest": cmd_selftest,
             "replay-check": cmd_replay_check}[a.cmd](a)
 
 

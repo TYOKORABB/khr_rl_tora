@@ -451,7 +451,7 @@ class FakeServoEsp:
             out[0] = MRDM_LEN
             self.seq = (getattr(self, "seq", 0) + 1) % 60000         # ESP32 の送信の通し番号（[1]）
             out[1] = np.uint16(self.seq).astype(np.int16)
-            out[8:11] = (0, -981, 0)
+            out[8:11] = getattr(self, "grav", (0, -981, 0))   # 12/9: 試験で四脚の公称姿勢の重力を返せるように
             out[11] = (0x6B << 8) | 1 | 0x04 | 0x08 | (3 << 4) | (3 << 6)
             out[gv.MRD_ECHO] = self.last_rx[gv.MRD_ECHO]
             for k, s in enumerate(SLOTS):
