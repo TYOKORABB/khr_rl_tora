@@ -155,12 +155,13 @@ def make_env(n_envs: int, exp: str, env_module: str = "khr_quad_env21", urdf: st
 
 def run(schedule: list[tuple[np.ndarray, float]], conds: list[Cond], exp: str = "khr-quadruped31-s2", ckpt: int = 3999,
         kp_scale: float = 1.0, kd_scale: float = 1.0, force_scale: float = 1.0, env_module: str = "khr_quad_env21",
-        urdf: str | None = None, floor_tilt_deg: tuple[float, float] | None = None) -> dict:
+        urdf: str | None = None, floor_tilt_deg: tuple[float, float] | None = None, on_step=None) -> dict:
     """指令の列を全員同時に動かす。戻り値:
       rows   (B, T, 列)  walk_session の policy_log と同じ列（重力・角速度は方策が見た値＝IMU の誤差込み）
       down_true (B, T, 3)  本当の重力の向き（base 座標）
       pos    (B, T, 3)   胴体の位置（世界座標）
       fell_t (B,)        学習環境の転倒判定でリセットした時刻（なければ nan）
+    on_step: env.step() のたびに on_step(env, t) を呼ぶ（12/11、関節の負荷の記録 sysid/joint_loads_sim.py が使う）。
     """
     import torch
     B = len(conds)
@@ -241,6 +242,8 @@ def run(schedule: list[tuple[np.ndarray, float]], conds: list[Cond], exp: str = 
                 _, _, dones, _ = env.step(t_(applied))
                 env.commands[:] = cmd_t
                 pos.append(env.base_pos.cpu().numpy().copy())
+                if on_step is not None:
+                    on_step(env, t)
                 dn = dones.cpu().numpy().astype(bool)
                 fell_t[dn & np.isnan(fell_t)] = t
                 t += DT
