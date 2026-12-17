@@ -124,21 +124,25 @@ pre{margin:6px 0 0;padding:14px 16px;background:var(--floor);color:#fff;border-r
 <section class="band alt" id="dist"><div class="in two"><div><h2>マーカーどうしの距離も、映像から測れる</h2>
 <p>床のマーカーの配置を求めた時点で、中心どうしの距離も出ています。12 月 17 日の 3 回の録画を前半と後半に分けて 6 回計算すると、どの組もばらつきは 2.4 mm 以内でした。</p>
 <p>ただし、この長さは「印刷した黒い四角が 143 mm」という値から決まります。印刷の一辺が 1 % 違えば、すべての距離が 1 % ずれ、映像だけでは気づけません。</p>
-<h3>メジャーで測るのは対角の 2 か所</h3><p>10 番と 12 番、11 番と 15 番の中心の間をメジャーで測り、次の値と比べます。長い距離ほど読み取りの誤差の割合が小さく、2 か所あれば読み違いにも気づけます。プログラムにメジャーの値を渡すと、その値に合わせて縮尺を直します。</p><div class="two" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div>10 番と 12 番<div class="big">210.4 cm</div></div><div>11 番と 15 番<div class="big">163.4 cm</div></div></div><p class="note">12 月 17 日の配置での値です。マーカーを貼り直したら、計算し直します。</p></div>
-<figure><svg id="dm" viewBox="-960 -980 2160 1940" role="img" aria-label="床のマーカーの中心間の距離。10 番と 12 番の間が 210.4 cm、11 番と 15 番の間が 163.4 cm"></svg><figcaption>映像から求めた距離。14 番は電源コードが重なって読めなかったため、線を引いていません。</figcaption></figure></div></section>
+<h3>メジャーと比べると、映像の値は平均 0.6 % 長い</h3><p>黒い四角のいちばん離れた角どうしをメジャーで測り、同じ所の計算値と比べました。プログラムにメジャーの値を渡すと、その値に合わせて縮尺を直します。</p>
+<table><thead><tr><th>組</th><th>メジャー</th><th>映像</th><th>差</th></tr></thead><tbody><tr><td>10–12</td><td>228 cm</td><td>230.6 cm</td><td>+1.1 %</td></tr><tr><td>14–15</td><td>228 cm</td><td>229.8 cm</td><td>+0.8 %</td></tr><tr><td>11–15</td><td>183 cm</td><td>183.0 cm</td><td>0.0 %</td></tr></tbody></table>
+<p class="note">12 月 17 日の値です。3 つの組で差が 1.1 % 開いていて、目標の 0.2 % より大きいので、本番の日に 1 mm 単位で測り直します。図の数字は中心どうしの距離です。</p></div>
+<figure><svg id="dm" viewBox="-960 -980 2160 1940" role="img" aria-label="床のマーカーの中心間の距離。10 番と 12 番の間が 210.4 cm、11 番と 15 番の間が 163.4 cm"></svg><figcaption>映像から求めた距離。14 番は電源コードが重なっていたため、コードが無いときの録画から求めました。橙が、メジャーと比べた組です。</figcaption></figure></div></section>
 
-<section class="band" id="acc"><div class="in"><h2>精度：向きは確かめた。距離はこれから</h2>
+<section class="band" id="acc"><div class="in"><h2>精度：向きは約 1°、距離は約 1 %</h2>
 <div class="two"><div><table><thead><tr><th>確かめたこと</th><th>結果</th></tr></thead><tbody>
 <tr><td>止まっているときの値の揺れ</td><td>位置 0.1 mm 以下、向き 0.1°</td></tr>
 <tr><td>歩行中の検出</td><td>2 回とも全フレーム（502 枚と 501 枚）</td></tr>
 <tr><td>向きの変化（ジャイロとの差）</td><td>前進で 1.1°、右旋回で 0.3°</td></tr>
+<tr><td>距離の縮尺（メジャーとの差）</td><td>0〜1.1 % 長い（3 組、平均 0.6 %）</td></tr>
 <tr><td>背中の高さを 2.5 mm 間違えたとき</td><td>1.2 m の移動で 2.3 mm</td></tr>
 <tr><td>背中のマーカーを 1° 傾けて貼ったとき</td><td>1.2 m の前進で、横に 2.1 cm のずれに見える</td></tr></tbody></table>
 <h3>12 月 17 日の実測（1 回ずつ、指令は 3 秒）</h3><table><thead><tr><th>回</th><th>指令中の速さ</th><th>止まるまでの合計</th></tr></thead><tbody>
 <tr><td style="white-space:nowrap">前進 0.3 m/s</td><td>0.169 m/s（56 %）</td><td>前 55.3 cm、左 5.4 cm、左へ 9.6°</td></tr>
 <tr><td style="white-space:nowrap">右旋回 28.6°/s</td><td>28.3°/s（99 %）</td><td>右へ 74.7°</td></tr></tbody></table><p class="note">動くかどうかの確認のための測定で、結論に使える回数ではありません。</p></div>
 <div><h3 style="margin-top:0">本番の前に残っていること</h3><ul class="todo">
-<li><b>メジャーとの比較。</b>カメラの高さは、映像からの推定が 160.5 cm、手で測った値が約 157 cm で、3.5 cm 違います。手の測定は目安ですが、縮尺がずれている可能性もあるので、床のマーカーの対角の距離で確かめます。</li>
+<li><b>メジャーで 1 mm 単位の測り直し。</b>マーカーを固定したあと、対角の 2〜3 組を測って縮尺を決めます。</li>
+<li><b>カメラの台を動かさない。</b>12 月 17 日は、歩行のあとにカメラの向きが約 0.4° 変わっていました。台に触れたら床の配置を求め直します。測定中は 1 回ごとに確かめ、10 mm 以上動いて見えたら声で知らせます。</li>
 <li><b>床の傾き。</b>スマートフォンの傾斜計で 1 回測ります。</li>
 <li><b>IMU の向きの校正。</b>今の機体では、6 つの姿勢での校正をまだしていません。胴体の傾きの値はその後で使います。</li>
 <li><b>電源コードの通し方。</b>床のマーカーの上を横切ると、近くの隅の検出が最大 4 画素ずれました。揺れる隅は自動で外すようにしましたが、重ねないのが基本です。</li></ul></div></div></div></section>
@@ -195,10 +199,10 @@ const w=x=>x==0?'ずれなし':`${x>0?'左':'右'}へ ${Math.abs(x)} cm`;
 $('fo').textContent=`機体から見たずれ　普通：${w(n)}　逆：${w(v)}　→　機体の側 ${f1(b,0)} cm、部屋の側 ${f1(r,0)} cm`};
 [0,1,2].forEach(k=>$('k'+k).onclick=()=>flip(k));flip(0);
 // ---- 距離
-const L=[['10','13',.5],['13','15',.5],['12','15',.5],['11','12',.5],['10','12',.33],['11','15',.68]];
-$('dm').innerHTML=`<rect x="-960" y="-980" width="2160" height="1940" fill="var(--floor)"/>${floor()}<g color="#fff">${num()}</g>`+L.map(([a,b,k])=>{const p=D.floor[a],q=D.floor[b],m=a+b=='1012'||a+b=='1115',d=Math.hypot(p[0]-q[0],p[1]-q[1])*100,x=(p[0]+(q[0]-p[0])*k)*1000,y=-(p[1]+(q[1]-p[1])*k)*1000,w=m?300:230;return`<path d="M${p[0]*1000} ${-p[1]*1000}L${q[0]*1000} ${-q[1]*1000}" stroke="${m?HUE:'#fff'}" stroke-width="${m?12:5}"/><g><rect x="${x-w/2}" y="${y-40}" width="${w}" height="80" rx="12" fill="${m?HUE:'#fff'}"/><text x="${x}" y="${y+18}" font-size="${m?56:48}" font-weight="700" text-anchor="middle" style="fill:#14140f">${d.toFixed(1)} cm</text></g>`}).join('');
+const L=[['10','13',.5],['13','15',.5],['12','15',.5],['11','12',.5],['14','15',.2],['10','12',.3],['11','15',.68]];
+$('dm').innerHTML=`<rect x="-960" y="-980" width="2160" height="1940" fill="var(--floor)"/>${floor()}<g color="#fff">${num()}</g>`+L.map(([a,b,k])=>{const p=D.floor[a],q=D.floor[b],m=['1012','1115','1415'].includes(a+b),d=Math.hypot(p[0]-q[0],p[1]-q[1])*100,x=(p[0]+(q[0]-p[0])*k)*1000,y=-(p[1]+(q[1]-p[1])*k)*1000,w=m?300:230;return`<path d="M${p[0]*1000} ${-p[1]*1000}L${q[0]*1000} ${-q[1]*1000}" stroke="${m?HUE:'#fff'}" stroke-width="${m?12:5}"/><g><rect x="${x-w/2}" y="${y-40}" width="${w}" height="80" rx="12" fill="${m?HUE:'#fff'}"/><text x="${x}" y="${y+18}" font-size="${m?56:48}" font-weight="700" text-anchor="middle" style="fill:#14140f">${d.toFixed(1)} cm</text></g>`}).join('');
 // ---- コマンド
-$('cmds').innerHTML=[['1　カメラの確認','映り、明るさ、マーカーの検出を見ます。','python -m real.overhead_cam check --fix'],['2　床の配置とカメラの姿勢','床のマーカー間の距離も表示します。--check にはメジャーで測った距離（m）を入れます。','python -m real.overhead_cam layout --calib real/calib/overhead_cam.json \\\n  --robot-height 0.2775 --check 10,12,<メジャーの値> --check 11,15,<メジャーの値> \\\n  --out <記録のフォルダ>/layout.json'],['3　30 回の測定（機体が動く）','初期姿勢へ動かしてから 30 回を続けます。逆向きの巡は --flip-rounds で変えられます。','python -m real.auto_measure run --calib real/calib/overhead_cam.json \\\n  --layout <記録のフォルダ>/layout.json --rounds 5 --flip-rounds 2 4 --out <記録のフォルダ>'],['4　集計','表と、シミュレーションを重ねた軌跡の図を作ります。','python -m real.auto_measure report <記録のフォルダ>'],['1 回だけ試すとき','機体を別の方法で動かしながら、位置だけを記録します。','python -m real.track_live run --robot-height 0.2775 --seconds 20'],['軌跡を重ねた動画','録画に軌跡とグラフを重ねます。','python -m real.track_video <録画のフォルダ> --walk <機体側の記録.npz>']].map(([h,t,c],i)=>`<h3>${h}</h3><p style="margin:0">${t}</p><pre id="p${i}">${c.replace(/</g,'&lt;')}</pre><button id="b${i}" style="margin-top:8px">コピー</button>`).join('');
+$('cmds').innerHTML=[['1　カメラの確認','映り、明るさ、マーカーの検出を見ます。','python -m real.overhead_cam check --fix'],['2　床の配置とカメラの姿勢','床のマーカー間の距離も表示します。--check-corner には、黒い四角のいちばん離れた角どうしをメジャーで測った距離（m）を入れます。','python -m real.overhead_cam layout --calib real/calib/overhead_cam.json \\\n  --robot-height 0.2775 --check-corner 10,12,<メジャーの値> --check-corner 11,15,<メジャーの値> \\\n  --out <記録のフォルダ>/layout.json'],['3　30 回の測定（機体が動く）','初期姿勢へ動かしてから 30 回を続けます。逆向きの巡は --flip-rounds で変えられます。','python -m real.auto_measure run --calib real/calib/overhead_cam.json \\\n  --layout <記録のフォルダ>/layout.json --rounds 5 --flip-rounds 2 4 --out <記録のフォルダ>'],['4　集計','表と、シミュレーションを重ねた軌跡の図を作ります。','python -m real.auto_measure report <記録のフォルダ>'],['1 回だけ試すとき','機体を別の方法で動かしながら、位置だけを記録します。','python -m real.track_live run --robot-height 0.2775 --seconds 20'],['軌跡を重ねた動画','録画に軌跡とグラフを重ねます。','python -m real.track_video <録画のフォルダ> --walk <機体側の記録.npz>']].map(([h,t,c],i)=>`<h3>${h}</h3><p style="margin:0">${t}</p><pre id="p${i}">${c.replace(/</g,'&lt;')}</pre><button id="b${i}" style="margin-top:8px">コピー</button>`).join('');
 document.querySelectorAll('#cmds button').forEach(b=>b.onclick=()=>navigator.clipboard.writeText($('p'+b.id.slice(1)).textContent).then(()=>{b.textContent='コピーしました';setTimeout(()=>b.textContent='コピー',1500)}).catch(()=>{b.textContent='選択してコピーしてください'}));
 document.querySelectorAll('.stack').forEach(t=>t.querySelectorAll('tbody tr').forEach(r=>[...r.cells].forEach((c,i)=>c.dataset.l=t.rows[0].cells[i].textContent)));
 }</script></body></html>

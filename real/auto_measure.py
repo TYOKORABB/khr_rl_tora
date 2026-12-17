@@ -49,6 +49,7 @@ DIRS = {
     "turn_left": ("0:2,0/0/0.5:6,0:2", 0.0, (0.0, 0.0), "左旋回"),
     "turn_right": ("0:2,0/0/-0.5:6,0:2", 0.0, (0.0, 0.0), "右旋回"),
 }
+CAM_SHIFT_WARN_MM = 10.0             # これより動いて見えたら声で知らせ、report にも出す（止めはしない）。動いていない録画の読みは最大 4.5 mm、台が動いたときは 18.8 mm（12/17）
 ORDER = ["forward", "backward", "left", "right", "turn_left", "turn_right"]
 
 
@@ -442,6 +443,12 @@ class Campaign:
         if p0 is None:
             rec.update(result="戻れない", reason="止まった位置が見えない")
             return rec
+        # 12/17: 台に触れてカメラが動くと縮尺と位置が変わる。止まっているあいだに、床のマーカーで見たカメラの位置のずれを残す
+        fr = self.tr.cam.latest()
+        sh = None if fr is None else self.est.cam_shift_mm(self.est.detect(fr[1]))
+        rec["cam_shift_mm"] = None if sh is None else round(sh, 1)
+        if sh is not None and sh > CAM_SHIFT_WARN_MM:
+            self.quiet_say(f"カメラが {sh:.0f} ミリ動いています")
         rid = self.robot.go(sched)
         flags, t_go = [], time.monotonic()
         while True:
@@ -751,6 +758,7 @@ def cmd_report(a) -> int:
 
 - 機体: {meta.get('args', {}).get('robot', '―')}
 - 回数: {len(runs)} 回（{'、'.join(f'{k} {v}' for k, v in n.items())}）
+- カメラの動き（床のマーカーから、最大）: {max((r['cam_shift_mm'] for r in runs if r.get('cam_shift_mm') is not None), default='―')} mm（{CAM_SHIFT_WARN_MM:.0f} mm を超えたら、配置を求め直して測り直すか考える）
 - 量の計算: `real/run_quant.py`。シミュは同じ指令の列を 1 体で動かしたもの（乱数化なし、`experiments/real/auto_measure/sim_traj/`）
 
 {text}

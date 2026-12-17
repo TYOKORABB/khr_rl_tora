@@ -736,6 +736,23 @@ def marker_distances(lay: dict) -> list[tuple[str, str, float]]:
     return sorted(((i, j, float(np.linalg.norm(f[i] - f[j]))) for i, j in combinations(sorted(f), 2)), key=lambda r: -r[2])
 
 
+def outer_corner_distance(lay: dict, i: str, j: str) -> float:
+    """2 枚の黒い四角の、いちばん離れた角どうしの距離 [m]（メジャーは中心より角に当てやすい）"""
+    h = lay["floor_size_m"] / 2
+    P = []
+    for k in (i, j):
+        x, y, a = lay["floor"][k]
+        c, sn = math.cos(math.radians(a)), math.sin(math.radians(a))
+        P.append(np.array([[x + c * u - sn * v, y + sn * u + c * v] for u, v in ((-h, h), (h, h), (h, -h), (-h, -h))]))
+    return float(np.linalg.norm(P[0][:, None] - P[1][None], axis=2).max())
+
+
+def corner_to_center(lay: dict, checks: list[tuple[str, str, float]]) -> list[tuple[str, str, float]]:
+    """外側の角どうしをメジャーで測った値を、同じ倍率になる中心どうしの距離に直す（全体が同じ倍率でずれているとして）"""
+    d = {(i, j): v for i, j, v in marker_distances(lay)} | {(j, i): v for i, j, v in marker_distances(lay)}
+    return [(i, j, d[i, j] * m / outer_corner_distance(lay, i, j)) for i, j, m in checks]
+
+
 def print_dist(lay: dict):
     print("[info] 床のマーカーの中心どうしの距離（画像から、縮尺は印刷の一辺 " + f"{lay['floor_size_m'] * 1000:.0f} mm）: "
           + "、".join(f"{i}–{j} {d * 100:.1f} cm" for i, j, d in marker_distances(lay)))
@@ -758,8 +775,9 @@ def cmd_layout(a) -> int:
     h_img = robot_height_from_image(est, rcs, a.robot_size)
     lay["robot_height_from_image_m"] = None if h_img is None else round(h_img, 4)
     lay["visible_area_at_robot_height"] = visible_area(est)
-    if a.check:
-        checks = [(c.split(",")[0], c.split(",")[1], float(c.split(",")[2])) for c in a.check]
+    if a.check or a.check_corner:
+        parse = lambda v: [(c.split(",")[0], c.split(",")[1], float(c.split(",")[2])) for c in v]
+        checks = parse(a.check) + corner_to_center(lay, parse(a.check_corner))
         if a.no_tape_scale:
             lay["tape_check"] = [{"pair": [i, j], "tape_m": d, "image_m": round(float(np.linalg.norm(np.array(lay["floor"][i][:2]) - np.array(lay["floor"][j][:2]))), 4)}
                                  for i, j, d in checks]
@@ -893,6 +911,7 @@ def main(argv=None) -> int:
     s.add_argument("--robot-height", type=float, required=True, help="背中のマーカーの高さ [m]（四脚の初期姿勢で定規で測る）")
     s.add_argument("--check", action="append", default=[], help="メジャーで測った床のマーカーの中心どうしの距離 \"ID,ID,距離m\"（例 11,10,3.512）。"
                    "何回でも書ける。縮尺はこの値で決める（長い組を 2 つ、例えば下の左右と上の左右を測るのがよい）")
+    s.add_argument("--check-corner", action="append", default=[], help="同じく \"ID,ID,距離m\"。黒い四角の、いちばん離れた角どうしを測った値（12/17 に本人が測った測り方）")
     s.add_argument("--no-tape-scale", action="store_true", help="メジャーの値は比べるだけにして、縮尺は印刷の大きさで決める")
     sp.add_parser("selftest")
     a = p.parse_args(argv)
