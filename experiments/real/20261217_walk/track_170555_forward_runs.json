@@ -1,0 +1,21 @@
+{
+ "frames": 502,
+ "fps": 25.0,
+ "detect_rate": 1.0,
+ "longest_gap_s": 0.055,
+ "cam_shift_mm_max": 3.14,
+ "runs": [
+  {
+   "t_start_s": 3.89,
+   "t_end_s": 11.93,
+   "kind": "forward",
+   "valid_by_track": true,
+   "along_m": 0.5533,
+   "lateral_m": 0.0542,
+   "distance_m": 0.5559,
+   "heading_change_deg": 9.57,
+   "steady_speed_mps": 0.1689,
+   "path_dir_vs_heading_deg": 5.6
+  }
+ ]
+}
