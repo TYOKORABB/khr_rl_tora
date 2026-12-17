@@ -44,6 +44,8 @@ SHEETS = REPO_ROOT / "media" / "markers"
 def detector(d=DICT) -> "cv2.aruco.ArucoDetector":
     p = ARUCO.DetectorParameters()
     p.cornerRefinementMethod = ARUCO.CORNER_REFINE_SUBPIX
+    # 12/17: 仮組みのカメラで床の 14 番が半分のフレームで抜けた（既定の窓 3・13・23 では、カメラの輪郭の強調で四角の線が割れる）。窓を 5〜45 にすると 60 / 60
+    p.adaptiveThreshWinSizeMin, p.adaptiveThreshWinSizeMax, p.adaptiveThreshWinSizeStep = 5, 45, 8
     return ARUCO.ArucoDetector(d, p)
 
 
