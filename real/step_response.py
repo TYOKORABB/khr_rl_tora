@@ -441,9 +441,10 @@ class FakeServoEsp:
             dt_all = now - t_prev
             n_sub = max(1, int(round(dt_all / 0.001)))
             h = dt_all / n_sub
+            alive = ~np.isin(SLOTS, getattr(self, "dead_slots", ()))   # 12/17: 電源が入っても動かないサーボの真似
             for _ in range(n_sub):
                 acc = self.w0 ** 2 * (tg - self.q[idx]) - 2 * self.zeta * self.w0 * self.v[idx]
-                acc = np.where(pwd, acc, -5.0 * self.v[idx])
+                acc = np.where(pwd & alive, acc, -5.0 * self.v[idx])
                 self.v[idx] += acc * h
                 self.q[idx] += self.v[idx] * h
             t_prev = now

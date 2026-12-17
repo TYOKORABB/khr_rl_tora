@@ -84,6 +84,9 @@ URDF = REPO_ROOT.parent / "assets" / "khr3hv" / "urdf" / "khr3hv_symhip.urdf"
 LIMIT_MARGIN = 0.03        # rad（計画書の可動域の余裕と同じ）
 FALL_DEG, FALL_HOLD_S = 45.0, 0.3
 ERR_DEG, ERR_HOLD_S = 30.0, 0.5
+# 初期姿勢へ動かす途中と保持中のずれ（12/17: 左股ピッチが動かないのに気づかず 2 分半通電し続けたので足した）。
+# 正常な回は最大 1〜4°。15° が 0.5 秒続いたら脱力し、5° を超えていたら go を受けない
+STANCE_ERR_DEG, STANCE_ERR_HOLD_S, GO_MAX_ERR_DEG = 15.0, 0.5, 5.0
 MAX_SCHEDULE_S = 40.0
 LIVE_STALE_S, LIVE_END_S = 0.3, 1.0   # 外からの指令: これより古ければ 0、さらに古ければ終える（12/9）
 LONG_SCHEDULE_S = 120.0    # go --long のときの上限（連続歩行の試験、2026-10-28）
@@ -303,6 +306,7 @@ def cmd_serve(a) -> int:
         t1 = time.monotonic()
         nxt = t1
         last_status = 0.0
+        err_since = None
         sched = None
         cmd = np.zeros(3)      # 歩き出したのと同じ周期に状態を書くと、まだ指令が無い（11/10 に --auto-go で表に出た）
         while True:
@@ -351,6 +355,16 @@ def cmd_serve(a) -> int:
                     state.update(phase="walking", schedule="live" if live else req["schedule"], go_id=req["id"])
                     print(f"[info] 歩行開始: {'外からの指令' if live else req['schedule']}", flush=True)
                 send(target)
+                if state["phase"] != "walking":                        # 動かない関節があれば、通電し続けずに脱力する
+                    e = np.degrees(np.abs(q - target))
+                    k_e = int(e.argmax())
+                    stats.update(stance_err_deg=round(float(e[k_e]), 1), stance_err_joint=names[k_e])
+                    err_since = (err_since or now) if e[k_e] > STANCE_ERR_DEG else None
+                    if err_since and now - err_since > STANCE_ERR_HOLD_S:
+                        reason = f"初期姿勢で {names[k_e]} が動かない（目標とのずれ {e[k_e]:.0f}° が {STANCE_ERR_HOLD_S} s 続いた）"
+                        break
+                else:
+                    err_since = None
             elif state["phase"] == "walking":
                 # 方策は 20 ms ごと（ループ 2 回に 1 回）
                 k = int(round((now - t_go) / 0.01))
@@ -584,6 +598,8 @@ def cmd_go(a) -> int:
     s = server_status()
     if not s or s["phase"] != "stance":
         sys.exit(f"[error] serve が初期姿勢で保持中ではありません（{None if not s else s['phase']}）")
+    if s.get("stance_err_deg", 0.0) > GO_MAX_ERR_DEG:
+        sys.exit(f"[error] {s['stance_err_joint']} が目標から {s['stance_err_deg']}° ずれています（上限 {GO_MAX_ERR_DEG}°）。歩行は始めません")
     rid = dt.datetime.now().strftime("%H%M%S%f")
     write_json(RUN_DIR / "request.json", {"id": rid, "schedule": a.schedule, "max_s": max_s})
     total = sum(sec for _, sec in sched)
@@ -685,6 +701,7 @@ def cmd_selftest(a) -> int:
     import threading
 
     import real.step_response as sr
+    from khr_common.joint_map import JOINT2MERIDIM
     global RUN_DIR, SUMMARY_ROOT
     keep = RUN_DIR, SUMMARY_ROOT
     R = np.array(json.loads((REPO_ROOT / "real" / "calib" / "imu_mount.json").read_text())["r_mount"])
@@ -767,6 +784,19 @@ def cmd_selftest(a) -> int:
         g3 = (tm >= marks[2]["t_go_mono"]) & (tm <= marks[2]["t_end_mono"])
         stale = tm[g3] > t_last + LIVE_STALE_S + 0.05
         check("途絶えて 0.3 s のあとは指令 0", stale.any() and np.allclose(cmd[g3][stale], 0.0))
+        # 5) 動かない関節（12/17）: 左股ピッチだけ電源が入っても動かない機体では、四脚の形にする途中で脱力して終える
+        (RUN_DIR / "stop").unlink(missing_ok=True)
+        fake = sr.FakeServoEsp(pc_port, esp_port)
+        fake.grav = tuple(int(v) for v in np.round(-R.T @ NOMINAL_DOWN * 981))
+        fake.dead_slots = (JOINT2MERIDIM["l_hip_pitch"] - 1,)
+        fake.start()
+        t0 = time.monotonic()
+        th = threading.Thread(target=cmd_serve, args=(ns,), daemon=True)
+        th.start()
+        th.join(40.0)
+        fake.stop()
+        st = json.loads((RUN_DIR / "server.json").read_text())
+        check("動かない関節があれば脱力して終える", not th.is_alive() and "l_hip_pitch が動かない" in str(st.get("reason")), st.get("reason"))
     RUN_DIR, SUMMARY_ROOT = keep
     print(f"walk_session selftest: {'OK' if ok_all else 'NG'}")
     return 0 if ok_all else 1
