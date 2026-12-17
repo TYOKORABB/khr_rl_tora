@@ -28,6 +28,7 @@
 | `overhead_cam.py` | 測定の自動化（12/9、`experiments/real/auto_measure/PLAN.md`）: 真上の USB の Web カメラ。`check`（型・形式・fps・明るさ・ピント・写ったマーカー、`--fix` で露出・ピント・白のつり合いを固定）、`calib`（校正の板）、`layout`（床のマーカーの位置とカメラの高さ・傾きを動画から当てはめる、メジャーの代わり）、`selftest`（合成画像）。部品: 録画しながら最新のフレームを時刻付きで持つ `Camera`、試験用の `FakeCamera`、位置と向きの `PoseEstimator` |
 | `track_live.py` | 背中のマーカーをその場で追い、止まっている区間で区切って 1 回ごとの移動量・軌跡・録画を残す（12/17）。機体の動かし方は問わず、指令は送らない。`run --robot-height H --seconds S`、`selftest` |
 | `run_quant.py` | 歩行 1 回の量の計算（区間ごとの変化、速さ、逆向きとの切り分け、機体側の量）。実機とシミュで同じ式を使う（12/17）。`python -m real.run_quant` で自己試験 |
+| `demo_sequence.py` | 撮影用に、前進・後退・90° 旋回・左右移動・元の位置へ戻る、を 1 回の歩行で続けて行う（12/17）。旋回と戻りは真上のカメラで見ながら直す。`check` は機体を動かさずに置き場所を確かめる |
 | `track_video.py` | `track_live` の録画に軌跡・向き・移動量のグラフを重ねた動画を作る（12/17）。`--walk <walk_session の npz>` で指令の区間とジャイロの向きも出し、区間ごとの移動量を表示する。色は `calib/overhead_cam_color.json` で自然な色に直す（測定には使わない） |
 | `overhead_cam_sim.py` | 測定の自動化（12/9 夜）: 合成の画像で、手で持った板の校正 → 床のマーカーの配置の推定 → 機体の移動量を通して確かめる。真のカメラは 12/9 の写真から当てはめた TC-MC100 の値。結果は `experiments/real/auto_measure/overhead_sim_check.json` |
 | `auto_return.py` | 測定の自動化（12/9）: カメラで見た位置と向きから、始めの位置へ歩いて戻る指令を作る制御（Genesis に依存しない。`sysid/return_sim.py` で確かめた） |

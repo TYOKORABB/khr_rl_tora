@@ -103,7 +103,7 @@ pre{margin:6px 0 0;padding:14px 16px;background:var(--floor);color:#fff;border-r
 <div class="two"><div><div class="grid30" id="g30"></div>
 <p class="note">橙のマスが、床に対して 180° 逆の向きから始める回です。転倒や範囲の外へ出た回は記録に残し、有効な回が足りなければ自動で足します。</p>
 <h3>始めの位置へは自分で戻る</h3><p>1 回終わるごとに、カメラで見た位置をもとに、機体が歩いて次の始めの位置へ戻ります。許す誤差は位置 5 cm、向き 5° で、外れていれば 3 回まで直します。1 巡ごとに 60 秒休みます。</p>
-<h3>止める条件</h3><p>60° 以上傾いた（転倒）、関節が目標から大きく外れた、通信が途切れた、のいずれかでサーボの力を抜きます。床のマーカーで囲んだ範囲の外へ出そうなときは、その回を中止します。</p></div>
+<h3>止める条件</h3><p>四脚の姿勢から 45° 以上傾いた（転倒）、関節が目標から大きく外れた、通信が途切れた、のいずれかでサーボの力を抜きます。床のマーカーで囲んだ範囲の外へ出そうなときは、その回を中止します。</p></div>
 <div class="plain"><h3 style="margin-top:0">逆向きにすると、曲がる原因を分けられる</h3>
 <p>原因を選ぶと、2 つの向きで見えるずれが変わります。</p>
 <div class="row" id="cs" role="group" aria-label="曲がる原因"><button id="k0" aria-pressed="true">床の傾き</button><button id="k1" aria-pressed="false">機体のくせ</button><button id="k2" aria-pressed="false">両方</button></div>
