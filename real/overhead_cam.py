@@ -855,8 +855,8 @@ def main(argv=None) -> int:
     s.add_argument("--calib", required=True)
     s.add_argument("--out", required=True)
     s.add_argument("--seconds", type=float, default=3.0)
-    s.add_argument("--floor-size", type=float, default=0.143, help="床のマーカーの黒い四角の一辺 [m]（定規の値。12/9 の印刷は 95 % で 143 mm）")
-    s.add_argument("--robot-size", type=float, default=0.057, help="背中のマーカーの一辺 [m]（12/17 から 60 mm の方。印刷が 95 % なら 57 mm。定規で確かめる）")
+    s.add_argument("--floor-size", type=float, default=0.143, help="床のマーカーの黒い四角の一辺 [m]（定規の値。12/9 の印刷は 95 %% で 143 mm）")
+    s.add_argument("--robot-size", type=float, default=0.057, help="背中のマーカーの一辺 [m]（12/17 から 60 mm の方。印刷が 95 %% なら 57 mm。定規で確かめる）")
     s.add_argument("--robot-height", type=float, required=True, help="背中のマーカーの高さ [m]（四脚の初期姿勢で定規で測る）")
     s.add_argument("--check", action="append", default=[], help="メジャーで測った床のマーカーの中心どうしの距離 \"ID,ID,距離m\"（例 11,10,3.512）。"
                    "何回でも書ける。縮尺はこの値で決める（長い組を 2 つ、例えば下の左右と上の左右を測るのがよい）")
