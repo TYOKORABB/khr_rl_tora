@@ -21,10 +21,10 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from khr_common.joint_map import JOINT2MERIDIM
 from khr_common.paths import REPO_ROOT
 from real.marker_track import segment_runs
 from real.overhead_cam import PoseEstimator
+from real.run_quant import cmd_name, gyro_heading, phase_table
 from real.track_live import CALIB
 
 FONT = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
@@ -68,9 +68,7 @@ def measure(d: Path, est: PoseEstimator):
 
 def walk_info(npz: Path, t_a: float, t_b: float):
     """録画と重なる go を探し、(開始の時刻, 指令の区間 [(始め, 終わり, 名前)], ジャイロの向き (t, deg)) を返す"""
-    from real.walk_session import parse_schedule, read_meridim
     d = np.load(npz, allow_pickle=True)
-    t0 = float(d["t_start_mono"])
     g = [g for g in json.loads(str(d["go_marks"])) if t_a < g["t_go_mono"] < t_b]
     if not g:
         raise SystemExit("[error] この録画のあいだに歩いた記録が npz に無い")
@@ -86,28 +84,7 @@ def walk_info(npz: Path, t_a: float, t_b: float):
             j += 1
         segs.append((float(tc[i]), float(tc[j] if j + 1 == len(cmd) else tc[j + 1]), cmd_name(cmd[i])))
         i = j + 1
-    R = np.array(json.loads((REPO_ROOT / "real" / "calib" / "imu_mount.json").read_text())["r_mount"])
-    slots = [JOINT2MERIDIM[str(k)] - 1 for k in d["joint_names"]]
-    tr = d["t_rx"] + t0
-    k = (tr > t_a) & (tr < t_b)
-    w = []
-    for x in d["meridim"][k].astype(np.int64):
-        _, om, dn = read_meridim(x, slots, R)
-        w.append(-float(om @ dn) / float(np.linalg.norm(dn)))            # 鉛直（上向き）まわりの角速度
-    yaw = np.degrees(np.cumsum(np.array(w) * np.diff(tr[k], prepend=tr[k][0])))
-    return g["t_go_mono"], segs, (tr[k], yaw)
-
-
-def cmd_name(c) -> str:
-    vx, vy, wz = (float(v) for v in c)
-    out = []
-    if abs(vx) > 1e-6:
-        out.append(f"{'前進' if vx > 0 else '後退'} {abs(vx):g} m/s")
-    if abs(vy) > 1e-6:
-        out.append(f"{'左' if vy > 0 else '右'} {abs(vy):g} m/s")
-    if abs(wz) > 1e-6:
-        out.append(f"{'左' if wz > 0 else '右'}旋回 {abs(wz):g} rad/s")
-    return "・".join(out) or "足踏み"
+    return g["t_go_mono"], segs, gyro_heading(d, t_a, t_b)
 
 
 class Plot:
@@ -264,12 +241,13 @@ def make(d: Path, walk: Path | None, out: Path, shots=()) -> dict:
         info["その場の測定との差"] = {"前 mm": round(1000 * (run["along_m"] - a["along_m"]), 1), "左 mm": round(1000 * (run["lateral_m"] - a["lateral_m"]), 1),
                             "向き deg": round(run["heading_change_deg"] - a["heading_change_deg"], 2)}
     if segs:                                                          # 指令の区間ごと（足踏み・指令・止まるとき）
-        info["区間"] = []
-        for a, b, n in list(segs) + [(segs[-1][1], t_hi, "停止（初期姿勢へ戻す）")]:
-            q = [np.nanmedian(np.c_[fwd, left, yaw, np.full(len(t), np.nan) if gy is None else gy][np.abs(t - z) < 0.06], 0) for z in (a, b - 0.06 if b == t_hi else b)]
-            dlt = q[1] - q[0]
-            info["区間"].append({"区間": n, "秒": round(b - a, 2), "前 cm": round(dlt[0], 1), "左 cm": round(dlt[1], 1), "向き deg": round(dlt[2], 1),
-                               "向き（ジャイロ）deg": round(float(dlt[3]), 1)})
+        sched = [(None, b - a) for a, b, _ in segs]
+        end = np.nanmedian(np.c_[fwd / 100, left / 100, yaw][(t > t_hi - 0.5) & (t <= t_hi)], 0)
+        rows = phase_table(np.c_[t, fwd / 100, left / 100, yaw], sched, end)
+        gr = None if gy is None else phase_table(np.c_[t, fwd / 100, left / 100, gy], sched, [*end[:2], np.nanmedian(gy[(t > t_hi - 0.5) & (t <= t_hi)])])
+        info["区間"] = [{"区間": n, "秒": None if r["seconds"] is None else round(r["seconds"], 2), "前 cm": round(100 * r["along_m"], 1), "左 cm": round(100 * r["lateral_m"], 1),
+                       "向き deg": round(r["heading_deg"], 1), "向き（ジャイロ）deg": None if gr is None else round(gr[k]["heading_deg"], 1)}
+                      for k, (r, n) in enumerate(zip(rows, [x[2] for x in segs] + ["止まるとき（初期姿勢へ戻す）"]))]
     return info
 
 

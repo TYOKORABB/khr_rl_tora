@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>四脚歩行の計測方法</title>
+<meta name="claude:search" content="真上のカメラとマーカーで小型ロボットの四脚歩行の位置と向きを測る方法の解説ページ。実測の軌跡を再生でき、機材の配置、計算の手順、30 回の測定の進め方、集計する量、精度と残りの確認を図で説明する。歩行計測の手引き、モーションキャプチャの解説、実験方法の資料。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171714);--alt:light-dark(#f1f0eb,#201f1b);--ink:light-dark(#14140f,#f2f1ea);--sub:light-dark(#55544c,#bab8ad);--line:light-dark(#d6d4ca,#3b3a34);--floor:#4d4e47;--floor2:#5d5e56;--blue:light-dark(#2a78d6,#6aa9f2);--orange:light-dark(#d4500f,#ff8a50);--aqua:light-dark(#12875d,#3cc793);--band:light-dark(#e9e7de,#2d2c27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Zen Kaku Gothic New","Noto Sans JP","Hiragino Sans",sans-serif;overflow-x:clip}
+.band{padding:clamp(34px,4.5vw,68px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.alt{background:var(--alt)}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.15;font-weight:900;margin:0 0 14px}
+h2{font-size:clamp(23px,2.8vw,32px);line-height:1.3;font-weight:900;margin:0 0 12px;word-break:auto-phrase}
+h3{font-size:18px;margin:26px 0 4px;font-weight:700}
+p{margin:0 0 14px;max-width:44em}figure{margin:0}figcaption,.note{color:var(--sub);font-size:14px;line-height:1.65;margin-top:8px;max-width:52em}
+svg{display:block;width:100%;height:auto}svg text{font-family:inherit;fill:currentColor}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.hero{background:var(--floor);color:#fff;padding-block:clamp(24px,3vw,44px)}
+.hero .two{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center}
+.hero .read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 14px}
+.read div{border-top:2px solid #ffffff55;padding-top:6px;font-size:14px}.read b{display:block;font-size:clamp(22px,2.6vw,30px);line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+button{font:500 16px/1.2 inherit;font-family:inherit;min-height:44px;padding:0 16px;border-radius:6px;border:1.5px solid currentColor;background:none;color:inherit;cursor:pointer}
+button[aria-pressed=true],.play{background:#fff;color:#14140f;border-color:#fff}
+.alt button[aria-pressed=true],.plain button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid #ffb37d;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input[type=range]{width:100%;min-height:44px;accent-color:#ff8a50;margin:0}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+nav div{display:flex;gap:22px;overflow-x:auto;white-space:nowrap;padding:0 max(5vw,16px)}nav a{color:var(--ink);text-decoration:none;font-size:15px;line-height:48px;flex:none}nav a:hover{text-decoration:underline}
+ol.steps{list-style:none;counter-reset:s;margin:0;padding:0}ol.steps li{counter-increment:s;padding:0 0 18px 44px;position:relative}ol.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:29px;height:29px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;text-align:center;line-height:29px;font-size:15px}
+ol.steps b{display:block}
+.time{display:flex;margin:18px 0 6px;font-size:13px;line-height:1.35;text-align:center}
+.time div{padding:10px 4px;background:var(--band);border-right:2px solid var(--bg);display:grid;place-content:center;min-height:66px}.time .on{background:var(--orange);color:light-dark(#fff,#14140f);font-weight:700}.time .st{background:var(--ink);color:var(--bg)}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.6}th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:700;color:var(--sub);font-size:14px}td:first-child{font-weight:700}
+.grid30{display:grid;grid-template-columns:auto repeat(6,minmax(0,1fr));gap:4px;font-size:14px;text-align:center}.grid30>*{padding:8px 2px;background:var(--bg)}.grid30 .h{background:none;color:var(--sub);font-size:13px}.grid30 .f{background:var(--orange);color:light-dark(#fff,#14140f);font-weight:700}
+pre{margin:6px 0 0;padding:14px 16px;background:var(--floor);color:#fff;border-radius:6px;font:14px/1.7 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto}code{overflow-wrap:anywhere;font-size:.93em}
+.big{font-size:clamp(34px,5vw,54px);font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
+.todo li{margin-bottom:10px}.todo{padding-left:1.3em;max-width:46em}
+.tip{font-size:14px;min-height:1.7em;font-variant-numeric:tabular-nums;color:var(--sub)}
+.out{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;margin:0}
+@media(max-width:860px){.two,.hero .two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--sub);font-weight:400}.time{display:grid}.time div{border-right:0;border-bottom:2px solid var(--bg);min-height:40px;padding:6px}}
+</style></head><body>
+
+<header class="band hero"><div class="in two">
+<div>
+<h1>四脚歩行の計測方法</h1>
+<p>真上のカメラ 1 台で背中のマーカーを撮り、機体の位置と向きを 1 秒に 25 回求めます。図は 2026 年 12 月 17 日に実機で測った値の再生です。</p>
+<div class="row" role="group" aria-label="再生する回"><button id="r0" aria-pressed="true">前進</button><button id="r1" aria-pressed="false">右旋回</button></div>
+<div class="read"><div>前へ<b id="o1"></b></div><div>左へ<b id="o2"></b></div><div>向き<b id="o3"></b></div></div>
+<div class="row" style="flex-wrap:nowrap"><button id="play" class="play" style="flex:none">再生</button><input type="range" id="seek" min="-1" max="9" step="0.02" value="4.6" aria-label="時刻"></div>
+<p id="ph" style="margin:2px 0 0;font-size:15px" aria-live="off"></p>
+</div>
+<figure><svg id="plan" viewBox="-960 -960 2160 1890" role="img" aria-label="真上から見た床。6 枚の床のマーカーの内側を、背中にマーカーを付けた機体が動き、軌跡と向きが重なっている"></svg></figure>
+</div></header>
+
+<nav aria-label="目次"><div><a href="#place">配置</a><a href="#calc">計算の手順</a><a href="#one">1 回の流れ</a><a href="#thirty">30 回の進め方</a><a href="#out">集計する量</a><a href="#dist">マーカー間の距離</a><a href="#acc">精度</a><a href="#run">動かし方</a></div></nav>
+
+<main>
+<section class="band" id="place"><div class="in two">
+<figure><svg viewBox="0 0 620 470" role="img" aria-label="横から見た配置。床から約 1.6 m のカメラが真下を向き、背中のマーカーは床から 27.75 cm の高さにある">
+<path d="M310 58 L112 404 H508Z" fill="var(--band)"/><path d="M40 404H580" stroke="currentColor" stroke-width="3"/>
+<path d="M560 404V40H326" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><rect x="288" y="28" width="44" height="24" rx="5" fill="currentColor"/><rect x="299" y="50" width="22" height="9" fill="currentColor"/>
+<g fill="currentColor"><rect x="252" y="350" width="84" height="22" rx="5"/><circle cx="350" cy="356" r="11"/><path d="M258 368l-12 20 8 16h14l-6-16 10-18zM318 368l-8 18 8 18h12l-4-18 8-16z"/></g>
+<rect x="300" y="342" width="30" height="7" fill="var(--orange)"/>
+<g fill="var(--blue)"><rect x="126" y="398" width="46" height="6"/><rect x="446" y="398" width="46" height="6"/></g>
+<g stroke="currentColor" stroke-width="1.4" fill="none"><path d="M78 59V403M71 59h14M71 403h14"/><path d="M400 346V403M393 346h14M393 403h14M334 345h62" /></g>
+<g font-size="15"><text x="90" y="200">カメラの高さ</text><text x="90" y="222" font-weight="700" font-size="18">160.5 cm</text><text x="90" y="242" font-size="13">（映像からの推定）</text><text x="344" y="34">USB カメラ（真下を向く）</text><text x="412" y="368">背中のマーカー</text><text x="412" y="388" font-weight="700" font-size="17">27.75 cm</text><text x="106" y="434">床のマーカー（6 枚）</text><text x="330" y="434">歩く範囲 約 1.6 × 1.4 m</text></g></svg>
+<figcaption>横から見た配置。映る範囲は、床の上で約 3.7 × 2.1 m です。</figcaption></figure>
+<div><h2>床と背中に印を貼り、真上から撮る</h2>
+<p>カメラは動かしません。床のマーカーでカメラ自身の高さと傾きを求め、背中のマーカーで機体の位置と向きを求めます。</p>
+<table class="stack"><thead><tr><th>もの</th><th>仕様</th><th>役割</th></tr></thead><tbody>
+<tr><td>カメラ</td><td>I-O DATA TC-MC100。1920 × 1080、約 25 fps。露出・ピント・色は固定</td><td>真上から撮影</td></tr>
+<tr><td>床のマーカー</td><td>番号 10〜15、黒い四角の一辺 143 mm</td><td>床の座標と縮尺の基準</td></tr>
+<tr><td>背中のマーカー</td><td>番号 0、一辺 57 mm</td><td>機体の位置と向き</td></tr>
+<tr><td>PC</td><td>自作の Python プログラムと OpenCV（マーカーの検出）</td><td>計算、歩行の指令、記録</td></tr>
+<tr><td>電源</td><td>AC アダプター（12 V）</td><td>電池の減りの影響をなくす</td></tr></tbody></table>
+<p class="note">ROS は使っていません。カメラの映像と機体への指令は同じ PC の同じ時計で記録するので、どの瞬間にどの指令を出していたかが分かります。</p></div>
+</div></section>
+
+<section class="band alt" id="calc"><div class="in"><h2>1 枚の画像から、床の上の位置を求める</h2>
+<div class="two"><ol class="steps">
+<li><b>レンズのゆがみを直す</b>前もって格子の板を撮り、レンズの特性を求めてあります（校正）。画像の点を、カメラから出る視線の向きに直します。</li>
+<li><b>マーカーの 4 隅を見つける</b>白黒の模様から番号が分かるので、どのマーカーかを取り違えません。隅の位置は 1 画素より細かく求めます。</li>
+<li><b>床のマーカーから、カメラの姿勢を求める</b>床の 5〜6 枚の隅がすべて合うように、カメラの高さと傾き、床のマーカーの配置を同時に求めます。測定の前に 1 回行います。</li>
+<li><b>視線と背中の高さの面の交わる点を求める</b>背中のマーカーの 4 隅を、床から 27.75 cm の高さの面に写します。4 隅の平均が位置、辺の向きが機体の向きです。</li>
+</ol>
+<figure><svg id="geo" viewBox="0 0 560 360" role="img" aria-label="カメラからの視線が背中の高さの面と交わる点で位置を求める。高さの入力が違うと、求めた位置がずれる"></svg>
+<label for="dh">背中の高さの入力の誤り</label><input type="range" id="dh" min="-60" max="60" step="1" value="30">
+<p class="out" id="dho"></p><figcaption>視線だけでは距離が決まらないので、背中の高さが必要です。高さは定規で測って入力します。図では、違いが見えるように誤りを大きく描いています。</figcaption></figure></div></div></section>
+
+<section class="band" id="one"><div class="in"><h2>1 回の流れ：止まる、歩く、止まる</h2>
+<p>位置は、前後の止まっているときの値の差で測ります。歩き始める位置が数 cm ずれても、移動量には影響しません。</p>
+<div class="time" id="tl"></div><p class="note">前進の回の例。左右への横移動は指令が 8 秒、旋回は 6 秒です。</p>
+<div class="two" style="margin-top:26px"><figure><h3 style="margin-top:0">移動量 [cm]</h3><svg id="c1" height="250"></svg></figure><figure><h3 style="margin-top:0">向きの変化 [°]</h3><svg id="c2" height="250"></svg></figure></div>
+<p class="tip" id="tip">グラフに触れると、その時刻の値が出ます。</p>
+<p class="note">12 月 17 日の前進（指令は 0.3 m/s を 3 秒）の実測値。灰色の帯が前進の指令中です。止まるときに初期姿勢へ戻す動作で、向きが 6.3° 変わりました。歩いたことによる変化と混ざらないように、集計では区間を分けます。</p></div></section>
+
+<section class="band alt" id="thirty"><div class="in"><h2>6 方向を 5 巡、うち 2 巡は逆向きから始める</h2>
+<div class="two"><div><div class="grid30" id="g30"></div>
+<p class="note">橙のマスが、床に対して 180° 逆の向きから始める回です。転倒や範囲の外へ出た回は記録に残し、有効な回が足りなければ自動で足します。</p>
+<h3>始めの位置へは自分で戻る</h3><p>1 回終わるごとに、カメラで見た位置をもとに、機体が歩いて次の始めの位置へ戻ります。許す誤差は位置 5 cm、向き 5° で、外れていれば 3 回まで直します。1 巡ごとに 60 秒休みます。</p>
+<h3>止める条件</h3><p>60° 以上傾いた（転倒）、関節が目標から大きく外れた、通信が途切れた、のいずれかでサーボの力を抜きます。床のマーカーで囲んだ範囲の外へ出そうなときは、その回を中止します。</p></div>
+<div class="plain"><h3 style="margin-top:0">逆向きにすると、曲がる原因を分けられる</h3>
+<p>原因を選ぶと、2 つの向きで見えるずれが変わります。</p>
+<div class="row" id="cs" role="group" aria-label="曲がる原因"><button id="k0" aria-pressed="true">床の傾き</button><button id="k1" aria-pressed="false">機体のくせ</button><button id="k2" aria-pressed="false">両方</button></div>
+<figure style="margin-top:14px"><svg id="flip" viewBox="0 0 560 300" role="img" aria-label="普通の向きと逆の向きで、横へのずれがどう見えるかの比較"></svg></figure>
+<p class="out" id="fo"></p><p class="note">ずれの大きさは説明用の例です。床の傾きや電源コードの引きは部屋に固定されているので、機体から見るとずれの向きが逆になります。方策やサーボ、マーカーの貼り付けの角度が原因なら、同じ側に出ます。2 つの平均が機体の側、差の半分が部屋の側です。</p></div></div></div></section>
+
+<section class="band" id="out"><div class="in"><h2>集計する量</h2>
+<table class="stack"><thead><tr><th>量</th><th>求め方</th><th>使い道</th></tr></thead><tbody>
+<tr><td>前・左の移動量、向きの変化</td><td>止まっている 0.5 秒の中央値の、前と後の差。始めの向きを「前」とする</td><td>方向ごとの移動の表</td></tr>
+<tr><td>速さ、旋回の速さ</td><td>指令が変わって 0.5 秒後から、指令の終わりまで。機体の向きから見た値</td><td>指令に対する割合、シミュレーションとの比較</td></tr>
+<tr><td>区間ごとの変化</td><td>足踏み・指令・足踏み・止まるときに分ける。揺れは歩容 1 周期（0.5 秒）の平均でならす</td><td>歩行と、止まる動作の影響を分ける</td></tr>
+<tr><td>機体の側と部屋の側</td><td>普通の向きと逆の向きの平均と差</td><td>斜めに進む原因</td></tr>
+<tr><td>転倒の数、無効の数</td><td>自動で判定し、人が動画で最終確認</td><td>成功の割合</td></tr>
+<tr><td>胴体の傾き、関節の追従誤差、歩容の周波数</td><td>機体の IMU と関節角の記録から計算</td><td>シミュレーションとの比較</td></tr>
+<tr><td>肩と肘の電流・温度</td><td>サーボから読み出す（4 個、換算は目安）</td><td>負荷と発熱の確認</td></tr></tbody></table>
+<p class="note">シミュレーションは同じ指令で動かし、同じ式で集計します。シミュレーションの位置は胴体の基準点なので、背中のマーカーの位置（7.5 cm 頭の側）に直してから比べます。関節のトルク、電源の電流、足の滑りは、今の機材では測れません。</p></div></section>
+
+<section class="band alt" id="dist"><div class="in two"><div><h2>マーカーどうしの距離も、映像から測れる</h2>
+<p>床のマーカーの配置を求めた時点で、中心どうしの距離も出ています。12 月 17 日の 3 回の録画を前半と後半に分けて 6 回計算すると、どの組もばらつきは 2.4 mm 以内でした。</p>
+<p>ただし、この長さは「印刷した黒い四角が 143 mm」という値から決まります。印刷の一辺が 1 % 違えば、すべての距離が 1 % ずれ、映像だけでは気づけません。</p>
+<h3>メジャーで測るのは対角の 2 か所</h3><p>10 番と 12 番、11 番と 15 番の中心の間をメジャーで測り、次の値と比べます。長い距離ほど読み取りの誤差の割合が小さく、2 か所あれば読み違いにも気づけます。プログラムにメジャーの値を渡すと、その値に合わせて縮尺を直します。</p><div class="two" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div>10 番と 12 番<div class="big">210.4 cm</div></div><div>11 番と 15 番<div class="big">163.4 cm</div></div></div><p class="note">12 月 17 日の配置での値です。マーカーを貼り直したら、計算し直します。</p></div>
+<figure><svg id="dm" viewBox="-960 -980 2160 1940" role="img" aria-label="床のマーカーの中心間の距離。10 番と 12 番の間が 210.4 cm、11 番と 15 番の間が 163.4 cm"></svg><figcaption>映像から求めた距離。14 番は電源コードが重なって読めなかったため、線を引いていません。</figcaption></figure></div></section>
+
+<section class="band" id="acc"><div class="in"><h2>精度：向きは確かめた。距離はこれから</h2>
+<div class="two"><div><table><thead><tr><th>確かめたこと</th><th>結果</th></tr></thead><tbody>
+<tr><td>止まっているときの値の揺れ</td><td>位置 0.1 mm 以下、向き 0.1°</td></tr>
+<tr><td>歩行中の検出</td><td>2 回とも全フレーム（502 枚と 501 枚）</td></tr>
+<tr><td>向きの変化（ジャイロとの差）</td><td>前進で 1.1°、右旋回で 0.3°</td></tr>
+<tr><td>背中の高さを 2.5 mm 間違えたとき</td><td>1.2 m の移動で 2.3 mm</td></tr>
+<tr><td>背中のマーカーを 1° 傾けて貼ったとき</td><td>1.2 m の前進で、横に 2.1 cm のずれに見える</td></tr></tbody></table>
+<h3>12 月 17 日の実測（1 回ずつ、指令は 3 秒）</h3><table><thead><tr><th>回</th><th>指令中の速さ</th><th>止まるまでの合計</th></tr></thead><tbody>
+<tr><td style="white-space:nowrap">前進 0.3 m/s</td><td>0.169 m/s（56 %）</td><td>前 55.3 cm、左 5.4 cm、左へ 9.6°</td></tr>
+<tr><td style="white-space:nowrap">右旋回 28.6°/s</td><td>28.3°/s（99 %）</td><td>右へ 74.7°</td></tr></tbody></table><p class="note">動くかどうかの確認のための測定で、結論に使える回数ではありません。</p></div>
+<div><h3 style="margin-top:0">本番の前に残っていること</h3><ul class="todo">
+<li><b>メジャーとの比較。</b>カメラの高さは、映像からの推定が 160.5 cm、手で測った値が約 157 cm で、3.5 cm 違います。手の測定は目安ですが、縮尺がずれている可能性もあるので、床のマーカーの対角の距離で確かめます。</li>
+<li><b>床の傾き。</b>スマートフォンの傾斜計で 1 回測ります。</li>
+<li><b>IMU の向きの校正。</b>今の機体では、6 つの姿勢での校正をまだしていません。胴体の傾きの値はその後で使います。</li>
+<li><b>電源コードの通し方。</b>床のマーカーの上を横切ると、近くの隅の検出が最大 4 画素ずれました。揺れる隅は自動で外すようにしましたが、重ねないのが基本です。</li></ul></div></div></div></section>
+
+<section class="band alt" id="run"><div class="in"><h2>動かし方</h2><p>どれもリポジトリの一番上のフォルダで実行します。機体が動くのは 3 だけです。</p><div id="cmds"></div></div></section>
+</main>
+<script>{
+const D={"runs":[{"name":"前進","p0":[0.7623,0.2703,175.3029],"d":[[-1.19,0.7622,0.2703,175.0,0.0],[-1.11,0.7623,0.2703,175.2,0.0],[-1.03,0.7624,0.2702,175.1,0.0],[-0.95,0.7625,0.2702,175.1,0.0],[-0.87,0.7624,0.2703,175.2,0.0],[-0.79,0.7625,0.2703,175.2,0.0],[-0.71,0.7623,0.2702,175.4,0.0],[-0.63,0.7622,0.2703,175.3,0.1],[-0.55,0.7624,0.2703,175.3,0.1],[-0.47,0.7625,0.2702,175.2,0.1],[-0.39,0.7623,0.2703,175.3,0.1],[-0.31,0.7623,0.2702,175.3,0.1],[-0.23,0.7623,0.2703,175.3,0.1],[-0.15,0.7624,0.2702,175.3,0.1],[-0.07,0.7623,0.2701,175.4,0.0],[0.01,0.7622,0.2703,175.5,0.0],[0.09,0.7623,0.2702,175.2,0.0],[0.17,0.7626,0.2687,175.3,-0.7],[0.25,0.7608,0.2667,176.0,0.1],[0.33,0.7612,0.2629,177.5,2.1],[0.41,0.7599,0.2637,178.3,2.3],[0.49,0.7571,0.2633,177.8,1.9],[0.57,0.7513,0.2657,176.2,0.6],[0.65,0.7474,0.267,177.0,1.7],[0.73,0.7469,0.2672,176.2,1.1],[0.81,0.7479,0.263,179.1,3.5],[0.89,0.7447,0.2636,178.9,3.7],[0.97,0.7433,0.2649,178.6,3.5],[1.05,0.7399,0.2656,177.6,2.3],[1.13,0.7352,0.2666,178.4,2.8],[1.21,0.7317,0.2679,178.1,2.7],[1.29,0.7338,0.2654,179.3,4.2],[1.37,0.732,0.2652,179.7,4.1],[1.45,0.7304,0.2657,180.2,4.4],[1.53,0.7274,0.266,178.3,3.0],[1.61,0.7248,0.265,178.6,3.2],[1.69,0.72,0.2676,179.1,3.8],[1.77,0.7211,0.2661,179.8,4.3],[1.85,0.7206,0.2649,180.3,4.9],[1.93,0.7172,0.2646,180.4,4.7],[2.01,0.715,0.2646,179.3,4.3],[2.09,0.7122,0.2643,179.1,3.9],[2.17,0.7065,0.267,179.5,4.7],[2.25,0.6943,0.275,180.7,5.2],[2.33,0.6844,0.276,180.0,5.1],[2.41,0.6729,0.2715,178.5,3.6],[2.49,0.6577,0.2726,177.9,3.0],[2.57,0.6428,0.278,177.3,2.8],[2.65,0.6302,0.2846,177.6,2.3],[2.73,0.6182,0.2894,176.7,0.8],[2.81,0.604,0.2907,177.8,1.6],[2.89,0.5912,0.2892,177.9,1.9],[2.97,0.5735,0.2875,179.2,3.3],[3.05,0.5547,0.2891,178.1,2.4],[3.13,0.541,0.2924,180.0,4.3],[3.21,0.5255,0.2971,179.0,3.2],[3.29,0.5151,0.2996,178.5,2.9],[3.37,0.5037,0.2999,179.4,3.4],[3.45,0.4916,0.2964,179.6,3.9],[3.53,0.4733,0.292,178.3,3.0],[3.61,0.4606,0.2928,179.9,4.0],[3.69,0.448,0.2946,178.7,3.0],[3.77,0.4345,0.2995,179.6,4.5],[3.85,0.4232,0.302,179.1,3.8],[3.93,0.4113,0.2981,180.1,4.7],[4.01,0.396,0.2924,180.0,4.6],[4.09,0.384,0.2915,180.5,5.0],[4.17,0.3728,0.2891,178.7,3.5],[4.25,0.361,0.2921,180.1,4.2],[4.33,0.3464,0.2959,180.9,5.2],[4.41,0.3328,0.2925,181.4,5.3],[4.49,0.3175,0.2853,182.1,6.3],[4.57,0.3049,0.2845,182.6,7.1],[4.65,0.2923,0.2852,181.9,6.4],[4.73,0.2806,0.2883,181.5,6.2],[4.81,0.2673,0.292,182.7,7.6],[4.89,0.2547,0.2915,183.0,7.5],[4.97,0.241,0.2838,183.2,7.1],[5.05,0.2275,0.2806,183.5,7.6],[5.13,0.2173,0.2799,182.2,6.6],[5.21,0.2142,0.2806,182.7,6.2],[5.29,0.2227,0.2792,182.9,6.8],[5.37,0.2204,0.2803,183.5,7.5],[5.45,0.2181,0.2817,183.3,7.7],[5.53,0.2203,0.2833,182.0,6.3],[5.61,0.22,0.2821,180.4,4.5],[5.69,0.2174,0.2817,180.2,4.7],[5.77,0.2213,0.2806,181.0,5.4],[5.85,0.2207,0.2804,181.4,5.7],[5.93,0.2171,0.2796,181.0,4.7],[6.01,0.2183,0.2795,180.5,4.9],[6.09,0.2173,0.2796,179.0,3.0],[6.17,0.2147,0.2781,179.3,3.3],[6.25,0.2158,0.2764,179.2,3.7],[6.33,0.2193,0.2748,180.2,4.8],[6.41,0.2156,0.2733,179.0,3.6],[6.49,0.2148,0.2727,179.8,4.1],[6.57,0.2178,0.2727,177.9,2.4],[6.65,0.2151,0.2697,178.4,3.0],[6.73,0.2144,0.2703,178.4,3.1],[6.81,0.2189,0.2688,179.1,3.9],[6.89,0.215,0.268,178.2,3.0],[6.97,0.2131,0.2678,178.5,3.3],[7.05,0.2162,0.2682,176.4,1.0],[7.13,0.2157,0.2664,177.1,1.5],[7.21,0.2154,0.2643,177.8,2.3],[7.29,0.2144,0.262,179.4,3.7],[7.37,0.2127,0.2613,180.1,4.3],[7.45,0.2086,0.2642,180.6,4.7],[7.53,0.2059,0.2652,181.1,5.4],[7.61,0.2049,0.2652,182.1,6.2],[7.69,0.2041,0.2646,182.9,6.9],[7.77,0.2038,0.2639,183.0,7.2],[7.85,0.2052,0.2628,183.7,7.8],[7.93,0.2064,0.2627,184.2,8.3],[8.01,0.2065,0.2624,184.6,8.4],[8.09,0.2064,0.262,184.7,8.4],[8.17,0.2064,0.2619,184.7,8.5],[8.25,0.2063,0.2615,184.6,8.5],[8.33,0.2064,0.2618,184.8,8.5],[8.41,0.2064,0.2618,184.9,8.5],[8.49,0.2065,0.2622,184.7,8.5],[8.57,0.2064,0.262,184.9,8.5],[8.65,0.2063,0.2619,184.9,8.5],[8.73,0.2063,0.2617,184.6,8.5],[8.81,0.2064,0.2619,184.9,8.5],[8.89,0.2064,0.262,184.7,8.5],[8.97,0.2064,0.262,184.9,8.5],[9.05,0.2063,0.2619,184.8,8.5],[9.13,0.2063,0.2617,184.8,8.5]]},{"name":"右旋回","p0":[0.2067,0.2619,-175.1266],"d":[[-1.17,0.2067,0.2619,-175.2,-0.0],[-1.08,0.2067,0.2619,-175.2,-0.0],[-1.01,0.2067,0.262,-175.1,-0.0],[-0.93,0.2067,0.2619,-175.0,-0.0],[-0.85,0.2067,0.2619,-175.1,-0.0],[-0.77,0.2067,0.262,-175.0,-0.0],[-0.69,0.2067,0.2619,-175.1,-0.0],[-0.61,0.2067,0.2619,-175.0,-0.0],[-0.53,0.2067,0.262,-175.2,-0.0],[-0.45,0.2067,0.2619,-175.1,-0.0],[-0.37,0.2067,0.2619,-175.0,-0.0],[-0.29,0.2066,0.2619,-175.1,-0.0],[-0.21,0.2067,0.262,-175.1,-0.0],[-0.13,0.2068,0.262,-175.3,-0.0],[-0.05,0.2067,0.2618,-175.2,-0.0],[0.03,0.2067,0.2619,-175.2,0.0],[0.11,0.2065,0.2609,-176.7,-0.8],[0.19,0.2061,0.2563,-176.4,-0.6],[0.27,0.2043,0.2557,-176.1,-0.2],[0.35,0.2043,0.2582,-175.3,0.6],[0.43,0.2036,0.2562,-173.8,1.8],[0.51,0.2007,0.2554,-174.5,1.7],[0.59,0.1958,0.2553,-174.4,1.6],[0.67,0.1908,0.2573,-174.5,1.5],[0.75,0.1914,0.2555,-174.2,2.1],[0.83,0.1902,0.2532,-172.9,3.4],[0.91,0.1889,0.2546,-172.5,3.5],[0.99,0.1872,0.2556,-172.7,3.3],[1.07,0.1847,0.2565,-174.3,1.6],[1.15,0.1806,0.2555,-174.0,2.4],[1.23,0.1796,0.2565,-173.9,2.0],[1.31,0.1791,0.2536,-171.6,4.0],[1.39,0.1784,0.2543,-172.3,3.7],[1.47,0.1769,0.2538,-172.4,3.4],[1.55,0.1746,0.2533,-174.0,1.9],[1.63,0.1712,0.2513,-173.3,2.3],[1.71,0.1675,0.2531,-173.7,1.7],[1.79,0.1687,0.2502,-171.6,3.5],[1.87,0.1663,0.2488,-171.4,3.6],[1.95,0.1662,0.2501,-171.7,2.7],[2.03,0.1653,0.251,-173.3,1.9],[2.11,0.163,0.2497,-175.2,0.4],[2.19,0.1593,0.2498,-176.3,-1.4],[2.27,0.1597,0.2498,-175.8,-1.1],[2.35,0.159,0.2502,-177.6,-1.5],[2.43,0.1568,0.2516,-181.6,-5.6],[2.51,0.1566,0.2544,-185.3,-8.8],[2.59,0.1568,0.2568,-188.1,-12.6],[2.67,0.1565,0.2588,-191.1,-15.1],[2.75,0.1594,0.2589,-191.1,-16.1],[2.83,0.1589,0.2607,-192.1,-16.0],[2.91,0.1576,0.2625,-195.7,-19.4],[2.99,0.1591,0.2646,-198.0,-22.4],[3.07,0.1608,0.2684,-202.4,-26.4],[3.15,0.1629,0.2718,-205.0,-29.4],[3.23,0.1653,0.2712,-207.0,-31.1],[3.31,0.1667,0.2726,-206.8,-30.6],[3.39,0.1667,0.2746,-209.8,-34.4],[3.47,0.1677,0.2769,-212.6,-36.7],[3.55,0.1697,0.2785,-215.9,-40.4],[3.63,0.1681,0.2774,-218.5,-43.1],[3.71,0.1662,0.275,-220.4,-45.6],[3.79,0.1684,0.2738,-220.0,-44.8],[3.87,0.1678,0.2757,-223.0,-47.6],[3.95,0.1682,0.2767,-225.8,-50.8],[4.03,0.1702,0.2776,-228.7,-53.8],[4.11,0.1708,0.2768,-231.5,-57.0],[4.19,0.171,0.2767,-234.6,-60.1],[4.27,0.1735,0.2749,-234.6,-60.4],[4.35,0.1759,0.2773,-235.5,-61.2],[4.43,0.1758,0.2806,-238.6,-64.5],[4.51,0.1769,0.2793,-241.1,-66.8],[4.59,0.1784,0.2789,-244.1,-70.8],[4.67,0.1791,0.2798,-247.1,-73.4],[4.75,0.1808,0.2781,-247.5,-74.1],[4.83,0.1819,0.2804,-248.6,-74.6],[4.91,0.1835,0.2845,-251.1,-77.4],[4.99,0.1858,0.2849,-253.7,-79.7],[5.07,0.1875,0.2813,-256.0,-82.2],[5.15,0.1847,0.279,-257.4,-83.3],[5.23,0.1877,0.2808,-256.8,-83.7],[5.31,0.1873,0.2783,-256.2,-83.0],[5.39,0.1847,0.2827,-257.2,-83.8],[5.47,0.1845,0.2845,-256.1,-83.1],[5.55,0.1833,0.2805,-257.8,-84.4],[5.63,0.1816,0.2812,-256.9,-84.1],[5.71,0.1834,0.2832,-257.4,-84.3],[5.79,0.1822,0.278,-255.8,-83.0],[5.87,0.1804,0.2814,-256.1,-83.6],[5.95,0.1792,0.2841,-256.2,-83.0],[6.03,0.178,0.2811,-256.5,-83.1],[6.11,0.1753,0.2825,-256.7,-83.5],[6.19,0.1753,0.2848,-257.0,-83.4],[6.27,0.1752,0.2795,-256.4,-82.3],[6.35,0.1731,0.2813,-256.2,-82.4],[6.43,0.171,0.2846,-255.8,-82.0],[6.51,0.1711,0.284,-255.5,-82.2],[6.59,0.1687,0.2811,-256.6,-82.6],[6.67,0.1678,0.2841,-255.6,-81.4],[6.75,0.168,0.2823,-255.1,-81.1],[6.83,0.1676,0.2784,-255.1,-79.9],[6.91,0.1662,0.2825,-255.6,-80.5],[6.99,0.166,0.2828,-255.6,-80.3],[7.07,0.1653,0.2808,-257.2,-81.8],[7.15,0.1646,0.2802,-256.5,-80.9],[7.23,0.1628,0.2809,-255.5,-79.6],[7.31,0.1616,0.2818,-254.8,-78.9],[7.39,0.1614,0.2841,-254.2,-78.4],[7.47,0.1609,0.2878,-252.6,-77.6],[7.55,0.1598,0.2899,-252.2,-76.8],[7.63,0.16,0.2904,-251.7,-76.1],[7.71,0.1592,0.2899,-251.1,-75.4],[7.79,0.158,0.289,-250.1,-75.1],[7.87,0.1567,0.2884,-250.2,-74.7],[7.95,0.1568,0.2886,-249.6,-74.6],[8.03,0.1567,0.288,-249.9,-74.5],[8.11,0.1566,0.288,-249.7,-74.4],[8.19,0.1565,0.2878,-249.7,-74.4],[8.27,0.1565,0.2877,-249.8,-74.4],[8.35,0.1564,0.2879,-249.9,-74.4],[8.43,0.1565,0.2879,-249.8,-74.4],[8.51,0.1565,0.2879,-249.9,-74.4],[8.59,0.1565,0.2878,-249.7,-74.4],[8.67,0.1565,0.2877,-249.8,-74.4],[8.75,0.1566,0.2878,-249.8,-74.4],[8.83,0.1566,0.2878,-249.8,-74.4],[8.91,0.1565,0.2879,-249.9,-74.4],[8.99,0.1565,0.2878,-249.7,-74.4],[9.07,0.1566,0.2878,-249.8,-74.4],[9.15,0.1565,0.2878,-249.8,-74.4]]}],"floor":{"10":[-0.7062,0.7104,180.59],"11":[0.0519,-0.6891,-0.51],"12":[0.8409,-0.7149,-0.27],"13":[0.0802,0.7202,177.03],"15":[0.889,0.7138,179.38],"14":[-0.6849,-0.6696,-2.1]},"bits":{"0":"1011010100110010","10":"1111100110010001","11":"0001000110100111","12":"0000111010110111","13":"0010101000001111","14":"0010010010110001","15":"0010011000111110"}},$=i=>document.getElementById(i),T=Math.PI/180,f1=(v,d=1)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);
+// ---- 床とマーカー
+const tag=(id,s)=>{const c=s/6,b=D.bits[id];let o=`<rect x="${-s/2}" y="${-s/2}" width="${s}" height="${s}" fill="#111"/>`;for(let i=0;i<16;i++)if(b[i]=='1')o+=`<rect x="${-s/2+c*(1+i%4)}" y="${-s/2+c*(1+(i>>2))}" width="${c+.6}" height="${c+.6}" fill="#fff"/>`;return o};
+const floor=()=>Object.entries(D.floor).map(([i,[x,y,a]])=>`<g transform="translate(${x*1000} ${-y*1000}) rotate(${-a})"><rect x="-105" y="-146" width="210" height="292" fill="#f6f5f0"/>${tag(i,143)}</g>`).join('');
+const num=(dy=0)=>Object.entries(D.floor).map(([i,[x,y]])=>`<text x="${x*1000}" y="${-y*1000+(y>0?-168:200)+dy}" text-anchor="middle" font-size="50">${i}</text>`).join('');
+const runs=D.runs,HUE='#ff9a63',SKY='#8ec5ff';
+$('plan').innerHTML=`<rect x="-706" y="-720" width="1595" height="1435" fill="none" stroke="#ffffff55" stroke-width="4" stroke-dasharray="18 16"/>${floor()}<g color="#fff">${num()}</g><polyline id="pl" fill="none" stroke="${HUE}" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/><circle id="st" r="17" fill="none" stroke="${SKY}" stroke-width="8"/><g id="bot"><g fill="#161613" stroke="#8b8c82" stroke-width="4"><rect x="-215" y="-98" width="95" height="66" rx="20"/><rect x="-215" y="32" width="95" height="66" rx="20"/><rect x="-25" y="-128" width="66" height="54" rx="18"/><rect x="-25" y="74" width="66" height="54" rx="18"/><rect x="-5" y="-86" width="26" height="172" rx="10"/><rect x="-160" y="-52" width="225" height="104" rx="20"/><circle cx="88" r="32"/></g><rect x="-39" y="-39" width="78" height="78" fill="#fff"/><g transform="rotate(90)">${tag(0,57)}</g><path d="M58 0H205M205 0l-42 -30M205 0l-42 30" stroke="${SKY}" stroke-width="13" fill="none" stroke-linecap="round"/></g><text id="lab" font-size="46" fill="#fff" text-anchor="middle"></text>`;
+let R=0,raf=0;
+const at=(r,t)=>{const d=r.d;let i=d.findIndex(p=>p[0]>=t);if(i<0)i=d.length-1;if(!i)return d[0];const a=d[i-1],b=d[i],k=Math.min(1,(t-a[0])/(b[0]-a[0]||1));return a.map((v,j)=>v+(b[j]-v)*k)};
+const loc=(r,p)=>{const c=Math.cos(r.p0[2]*T),s=Math.sin(r.p0[2]*T),x=p[1]-r.p0[0],y=p[2]-r.p0[1];return[100*(c*x+s*y),100*(-s*x+c*y),p[3]-r.p0[2]]};
+const names=['前進 0.3 m/s の指令','右旋回 28.6 °/s の指令'];
+const show=()=>{const r=runs[R],t=+$('seek').value,p=at(r,t),q=loc(r,p);
+$('pl').setAttribute('points',[...r.d.filter(a=>a[0]<=t),p].map(a=>`${a[1]*1000},${-a[2]*1000}`).join(' '));
+$('st').setAttribute('cx',r.p0[0]*1000);$('st').setAttribute('cy',-r.p0[1]*1000);
+$('bot').setAttribute('transform',`translate(${p[1]*1000} ${-p[2]*1000}) rotate(${-p[3]})`);
+$('o1').textContent=f1(q[0])+' cm';$('o2').textContent=f1(q[1])+' cm';$('o3').textContent=f1(q[2])+'°';
+$('ph').textContent=`${f1(t)} 秒：${t<0?'止まっている':t<2?'その場で足踏み':t<5?names[R]:t<7?'その場で足踏み':t<8?'初期姿勢へ戻す':'止まっている'}`};
+const pick=i=>{R=i;[0,1].forEach(k=>$('r'+k).setAttribute('aria-pressed',k==i));show()};
+[0,1].forEach(k=>$('r'+k).onclick=()=>pick(k));$('seek').oninput=()=>{stop();show()};
+const stop=()=>{cancelAnimationFrame(raf);raf=0;$('play').textContent='再生'};
+$('play').onclick=()=>{if(raf)return stop();if(+$('seek').value>8.9)$('seek').value=-1;let l=performance.now();$('play').textContent='停止';const go=n=>{$('seek').value=+$('seek').value+(n-l)/1000;l=n;show();if(+$('seek').value>=9)return stop();raf=requestAnimationFrame(go)};raf=requestAnimationFrame(go)};
+show();
+// ---- 高さの誤り
+const geo=()=>{const e=+$('dh').value,H=1605,h=277.5,k=(H-h-e)/(H-h),g=270/H,Y=v=>320-v*g,cx=110,vis=e*2.2,x=cx+330*(H-h)/(H-h)*1,xe=cx+330*(H-h-vis)/(H-h),xf=cx+330*H/(H-h);
+$('geo').innerHTML=`<path d="M30 320H545" stroke="currentColor" stroke-width="3"/><rect x="${cx-20}" y="22" width="40" height="20" rx="4" fill="currentColor"/><rect x="${cx-9}" y="40" width="18" height="10" fill="currentColor"/><path d="M${cx} 50V320" stroke="currentColor" stroke-dasharray="3 6"/><path d="M${cx} 50L${xf} 320" stroke="var(--blue)" stroke-width="2.5"/><path d="M60 ${Y(h)}H545" stroke="currentColor" stroke-width="1.5"/><path d="M60 ${Y(h+vis)}H545" stroke="var(--orange)" stroke-width="2" stroke-dasharray="8 5"/><circle cx="${x}" cy="${Y(h)}" r="8" fill="currentColor"/><circle cx="${xe}" cy="${Y(h+vis)}" r="8" fill="var(--orange)"/><g font-size="15"><text x="${cx+30}" y="38">カメラ</text><text x="${cx+150}" y="130">視線</text><text x="62" y="${Y(h)+(e>=0?20:-8)}">本当の背中の高さ</text><text x="62" y="${Y(h+vis)+(e>=0?-8:20)}" style="fill:var(--orange)">入力した高さ</text><text x="36" y="343">床</text></g>`;
+$('dho').textContent=`${f1(e,0)} mm の誤り → 1.2 m 歩いたときの距離が ${f1(1200*(k-1))} mm ずれる`};
+$('dh').oninput=geo;geo();
+// ---- 時間の流れ
+$('tl').innerHTML=[['自分で歩いて<br>始めの位置へ','','2.6'],['静止<br>0.5 秒','st',1.5],['足踏み<br>2 秒','',2],['前進の指令<br>7 秒','on',6],['足踏み<br>2 秒','',2],['初期姿勢へ<br>1 秒','',1.8],['静止<br>0.5 秒','st',1.5]].map(([a,c,w])=>`<div class="${c}" style="flex:${w} 1 0"><span>${a}</span></div>`).join('');
+// ---- グラフ
+const r0=runs[0],P=r0.d.map(p=>[p[0],...loc(r0,p),p[4]]);
+const chart=(id,ser,lo,hi,ticks,notes)=>{const s=$(id),w=s.clientWidth||500,h=250,X=t=>38+(t+1)/10*(w-52),Y=v=>h-28-(v-lo)/(hi-lo)*(h-44);s.setAttribute('viewBox',`0 0 ${w} ${h}`);
+s.innerHTML=`<rect x="${X(2)}" y="16" width="${X(5)-X(2)}" height="${h-44}" fill="var(--band)"/>`+ticks.map(v=>`<path d="M38 ${Y(v)}H${w-14}" stroke="${v?'var(--line)':'currentColor'}"/><text x="32" y="${Y(v)+4}" font-size="13" text-anchor="end">${v}</text>`).join('')+[0,2,4,6,8].map(v=>`<text x="${X(v)}" y="${h-8}" font-size="13" text-anchor="middle">${v}${v==8?' 秒':''}</text>`).join('')+ser.map(([k,c])=>`<polyline fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round" points="${P.map(p=>X(p[0])+','+Y(p[k])).join(' ')}"/>`).join('')+notes.map(([t,v,x,c,a])=>`<text x="${X(t)}" y="${Y(v)}" font-size="14" font-weight="700" text-anchor="${a||'start'}" style="fill:${c}">${x}</text>`).join('')+`<path id="${id}x" stroke="currentColor" stroke-dasharray="3 3" d=""/>`;
+s.onpointermove=e=>{const b=s.getBoundingClientRect(),t=Math.max(-1,Math.min(9,((e.clientX-b.left)/b.width*w-38)/(w-52)*10-1)),p=P.reduce((m,q)=>Math.abs(q[0]-t)<Math.abs(m[0]-t)?q:m);['c1','c2'].forEach(i=>{const z=$(i),W=z.viewBox.baseVal.width;$(i+'x').setAttribute('d',`M${38+(p[0]+1)/10*(W-52)} 16V222`)});$('tip').textContent=`${f1(p[0])} 秒　前 ${f1(p[1])} cm　左 ${f1(p[2])} cm　向き ${f1(p[3])}°（カメラ）　${f1(p[4])}°（ジャイロ）`}};
+const charts=()=>{chart('c1',[[1,'var(--blue)'],[2,'var(--orange)']],-6,64,[0,20,40,60],[[6.2,44,'前','var(--blue)'],[6.2,11,'左','var(--orange)']]);
+chart('c2',[[4,'var(--aqua)'],[3,'var(--blue)']],-4,14,[0,5,10],[[8.95,11,'カメラ','var(--blue)','end'],[8.95,6,'ジャイロ','var(--aqua)','end'],[6.6,12.2,'止まるとき +6.3°','currentColor','middle']])};
+const ro=new ResizeObserver(charts);ro.observe($('c1'));charts();
+// ---- 30 回
+const dirs=['前進','後退','左','右','左旋回','右旋回'];
+$('g30').innerHTML='<div class="h"></div>'+dirs.map(d=>`<div class="h">${d}</div>`).join('')+[1,2,3,4,5].map(n=>`<div class="h" style="white-space:nowrap">${n} 巡</div>`+dirs.map(()=>n%2?'<div>普通</div>':'<div class="f">逆</div>').join('')).join('');
+const CS=[[0,-6],[-6,0],[-4,-4]],flip=i=>{const[b,r]=CS[i],n=b+r,v=b-r;[0,1,2].forEach(k=>$('k'+k).setAttribute('aria-pressed',k==i));
+// 上の図は右向き（左 = 上）、下の図は左向き（左 = 下）
+const bot=(x,y,d)=>`<g transform="translate(${x} ${y}) scale(${d} 1)" fill="currentColor"><rect x="-34" y="-11" width="46" height="22" rx="5"/><circle cx="18" r="7"/><rect x="-44" y="-20" width="18" height="12" rx="4"/><rect x="-44" y="8" width="18" height="12" rx="4"/><rect x="-6" y="-24" width="13" height="11" rx="4"/><rect x="-6" y="13" width="13" height="11" rx="4"/></g>`;
+const way=(x,y,d,dy)=>`<path d="M${x+d*30} ${y}H${x+d*370}" stroke="currentColor" stroke-dasharray="4 6" opacity=".6"/><path d="M${x+d*30} ${y}Q${x+d*210} ${y} ${x+d*370} ${y+dy}" fill="none" stroke="var(--orange)" stroke-width="5" stroke-linecap="round"/><circle cx="${x+d*370}" cy="${y+dy}" r="8" fill="var(--orange)"/>`;
+$('flip').innerHTML=(r?`<g color="var(--blue)" stroke="currentColor" stroke-width="2.5" fill="none">${[230,280,330].map(x=>`<path d="M${x} 128v38m-7 -9l7 9 7 -9"/>`).join('')}</g><text x="350" y="152" font-size="14" style="fill:var(--blue)">床が低い方</text>`:'')+`<text x="20" y="22" font-size="15">普通の向き（右へ進む）</text>${way(70,70,1,-n*5)}${bot(70,70,1)}<text x="20" y="196" font-size="15">逆の向き（左へ進む）</text>${way(490,236,-1,v*5)}${bot(490,236,-1)}`;
+const w=x=>x==0?'ずれなし':`${x>0?'左':'右'}へ ${Math.abs(x)} cm`;
+$('fo').textContent=`機体から見たずれ　普通：${w(n)}　逆：${w(v)}　→　機体の側 ${f1(b,0)} cm、部屋の側 ${f1(r,0)} cm`};
+[0,1,2].forEach(k=>$('k'+k).onclick=()=>flip(k));flip(0);
+// ---- 距離
+const L=[['10','13',.5],['13','15',.5],['12','15',.5],['11','12',.5],['10','12',.33],['11','15',.68]];
+$('dm').innerHTML=`<rect x="-960" y="-980" width="2160" height="1940" fill="var(--floor)"/>${floor()}<g color="#fff">${num()}</g>`+L.map(([a,b,k])=>{const p=D.floor[a],q=D.floor[b],m=a+b=='1012'||a+b=='1115',d=Math.hypot(p[0]-q[0],p[1]-q[1])*100,x=(p[0]+(q[0]-p[0])*k)*1000,y=-(p[1]+(q[1]-p[1])*k)*1000,w=m?300:230;return`<path d="M${p[0]*1000} ${-p[1]*1000}L${q[0]*1000} ${-q[1]*1000}" stroke="${m?HUE:'#fff'}" stroke-width="${m?12:5}"/><g><rect x="${x-w/2}" y="${y-40}" width="${w}" height="80" rx="12" fill="${m?HUE:'#fff'}"/><text x="${x}" y="${y+18}" font-size="${m?56:48}" font-weight="700" text-anchor="middle" style="fill:#14140f">${d.toFixed(1)} cm</text></g>`}).join('');
+// ---- コマンド
+$('cmds').innerHTML=[['1　カメラの確認','映り、明るさ、マーカーの検出を見ます。','python -m real.overhead_cam check --fix'],['2　床の配置とカメラの姿勢','床のマーカー間の距離も表示します。--check にはメジャーで測った距離（m）を入れます。','python -m real.overhead_cam layout --calib real/calib/overhead_cam.json \\\n  --robot-height 0.2775 --check 10,12,<メジャーの値> --check 11,15,<メジャーの値> \\\n  --out <記録のフォルダ>/layout.json'],['3　30 回の測定（機体が動く）','初期姿勢へ動かしてから 30 回を続けます。逆向きの巡は --flip-rounds で変えられます。','python -m real.auto_measure run --calib real/calib/overhead_cam.json \\\n  --layout <記録のフォルダ>/layout.json --rounds 5 --flip-rounds 2 4 --out <記録のフォルダ>'],['4　集計','表と、シミュレーションを重ねた軌跡の図を作ります。','python -m real.auto_measure report <記録のフォルダ>'],['1 回だけ試すとき','機体を別の方法で動かしながら、位置だけを記録します。','python -m real.track_live run --robot-height 0.2775 --seconds 20'],['軌跡を重ねた動画','録画に軌跡とグラフを重ねます。','python -m real.track_video <録画のフォルダ> --walk <機体側の記録.npz>']].map(([h,t,c],i)=>`<h3>${h}</h3><p style="margin:0">${t}</p><pre id="p${i}">${c.replace(/</g,'&lt;')}</pre><button id="b${i}" style="margin-top:8px">コピー</button>`).join('');
+document.querySelectorAll('#cmds button').forEach(b=>b.onclick=()=>navigator.clipboard.writeText($('p'+b.id.slice(1)).textContent).then(()=>{b.textContent='コピーしました';setTimeout(()=>b.textContent='コピー',1500)}).catch(()=>{b.textContent='選択してコピーしてください'}));
+document.querySelectorAll('.stack').forEach(t=>t.querySelectorAll('tbody tr').forEach(r=>[...r.cells].forEach((c,i)=>c.dataset.l=t.rows[0].cells[i].textContent)));
+}</script></body></html>

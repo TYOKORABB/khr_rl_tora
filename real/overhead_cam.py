@@ -285,7 +285,9 @@ def estimate_layout(frames, K, dist, floor_size: float, ids=FLOOR_IDS, min_frac:
     """カメラを固定して写した数秒のフレームから、床のマーカーの (x, y, 向き) とカメラの高さ・傾きを同時に求める。
     未知数: カメラの高さ H と傾き 2 つ、床のマーカーごとの x・y・向き。原点はカメラの真下、x は画面の右の向き（床の面内の
     3 つの自由度はこれで決める）。大きさは印刷したマーカーの一辺で決まるので、印刷の一辺を定規で確かめておく。
-    観測は、フレームごとに検出した 4 隅の中央値（固定のカメラ）を、ゆがみを除いた正規化の座標に直したもの。"""
+    観測は、フレームごとに検出した 4 隅の中央値（固定のカメラ）を、ゆがみを除いた正規化の座標に直したもの。
+    12/17: 電源のコードがマーカーの上を横切ると、その近くの隅だけ検出が最大 4 画素ずれた（カメラの高さが 9 mm、マーカーの間の
+    距離が 8 mm 変わった）。フレームの間で 1 画素より揺れる隅と、当てはめの残りが 1 画素を超える隅は外して当てはめ直す。"""
     from scipy.optimize import least_squares
     det = detector()
     obs: dict[int, list] = {}
@@ -327,15 +329,31 @@ def estimate_layout(frames, K, dist, floor_size: float, ids=FLOOR_IDS, min_frac:
             q = (P - [0.0, 0.0, H]) @ R.T
             res.append(q[:, :2] / q[:, 2:3] - nrm[i])
         return np.concatenate(res).ravel()
-    sol = least_squares(proj, np.array(x0), method="lm")
-    p = sol.x
+    # 隅ごとに使うかどうか。1 枚につき 2 隅は残す（一辺の長さが分かっているので、2 隅で位置と向きが決まる）
+    spread = np.array([np.linalg.norm(np.percentile(keep[i], 95, axis=0) - np.percentile(keep[i], 5, axis=0), axis=1) for i in order])
+    use = spread <= max(1.0, 3 * float(np.median(spread)))
+    for k in range(len(order)):
+        if use[k].sum() < 2:
+            use[k] = spread[k] <= np.sort(spread[k])[1]
+    p = np.array(x0)
+    for _ in range(6):
+        m = np.repeat(use.ravel(), 2)
+        sol = least_squares(lambda q: proj(q)[m], p, method="lm")
+        p = sol.x
+        res_px = np.linalg.norm(proj(p).reshape(len(order), 4, 2), axis=2) * K[0, 0]
+        bad = np.where(use & (use.sum(1, keepdims=True) > 2), res_px, 0.0)
+        k, c = np.unravel_index(int(bad.argmax()), bad.shape)
+        if bad[k, c] <= 1.0 or use.sum() * 2 - 2 < len(p) + 4:
+            break
+        use[k, c] = False                                              # いちばん外れた隅を 1 つずつ外す
     rms_px = float(np.sqrt(np.mean(sol.fun ** 2)) * K[0, 0])
+    dropped = {str(i): [int(c) for c in np.flatnonzero(~use[k])] for k, i in enumerate(order) if not use[k].all()}
     floor = {str(i): [round(float(p[3 + 3 * k]), 4), round(float(p[4 + 3 * k]), 4), round(math.degrees(float(p[5 + 3 * k])), 2)]
              for k, i in enumerate(order)}
     H = float(p[0])
     return {"floor_size_m": floor_size, "floor": floor,
             "camera": {"height_m": round(H, 4), "tilt_deg": [round(math.degrees(float(p[1])), 3), round(math.degrees(float(p[2])), 3)]},
-            "fit_rms_px": round(rms_px, 3), "frames": n, "jitter_px": round(jitter_px, 3),
+            "fit_rms_px": round(rms_px, 3), "dropped_corners": dropped, "frames": n, "jitter_px": round(jitter_px, 3),
             "jitter_mm": round(jitter_px / K[0, 0] * H * 1000, 2),
             "frame": "カメラの真下が原点、画面の右が +x、画面の上が +y（m、向きは deg）"}
 
@@ -711,6 +729,18 @@ def cmd_calib(a) -> int:
     return 0
 
 
+def marker_distances(lay: dict) -> list[tuple[str, str, float]]:
+    """床のマーカーの中心どうしの距離 [m]、長い順"""
+    from itertools import combinations
+    f = {k: np.array(v[:2]) for k, v in lay["floor"].items()}
+    return sorted(((i, j, float(np.linalg.norm(f[i] - f[j]))) for i, j in combinations(sorted(f), 2)), key=lambda r: -r[2])
+
+
+def print_dist(lay: dict):
+    print("[info] 床のマーカーの中心どうしの距離（画像から、縮尺は印刷の一辺 " + f"{lay['floor_size_m'] * 1000:.0f} mm）: "
+          + "、".join(f"{i}–{j} {d * 100:.1f} cm" for i, j, d in marker_distances(lay)))
+
+
 def cmd_layout(a) -> int:
     calib = json.loads(Path(a.calib).read_text())
     K, dist = np.array(calib["K"]), np.array(calib["dist"])
@@ -742,6 +772,9 @@ def cmd_layout(a) -> int:
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(lay, indent=1, ensure_ascii=False))
     print(json.dumps({k: lay[k] for k in ("camera", "fit_rms_px", "jitter_mm", "robot_height_from_image_m")}, ensure_ascii=False))
+    if lay["dropped_corners"]:
+        print(f"[warn] 検出が揺れる隅を外した: {lay['dropped_corners']}。コードや物がマーカーに重なっていないか見る")
+    print_dist(lay)
     for tc in lay.get("tape_check", []) + lay.get("tape_scale", {}).get("checks", []):
         print(f"[info] {tc['pair'][0]}–{tc['pair'][1]}: メジャー {tc['tape_m']:.3f} m・画像（印刷の大きさから）{tc['image_m']:.3f} m"
               f"（差 {(tc['image_m'] - tc['tape_m']) * 1000:+.1f} mm）")
