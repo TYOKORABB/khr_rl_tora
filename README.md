@@ -18,6 +18,7 @@
 | [`docs/`](docs/) | 文書。**開発日誌 `DevelopmentDiary_v2.md`（再構築版。まずこれ）** と旧版 `DevelopmentDiary.md`（当時の一次記録）、**起き上がりのまとめ `GetUpOverview.md`**、起き上がりの計画書 `GetUpSim2RealPlan.md`、次の手の整理 `NextSteps_20261107.md`、研究方針 `ResearchPlan.md`、論文の章立ての骨組み `ThesisOutline.md`、主張の置き方の整理 `ThesisClaims.md`、関連研究 `RelatedWork.md`、報酬の説明 `RewardReference.md`、実機の手順書 `RealRobotVerification.md`。一覧は `docs/README.md` |
 | [`quad/`](quad/) | **四脚歩行（シミュ）**。v16〜v31 の環境・学習・録画・測定と、URDF の可動域バグを是正して測り直す道具。v1〜v15 は `quad/archive_v1_v15/`、自動実行のシェルは `quad/jobs/`。中の地図は `quad/README.md` |
 | [`real/`](real/) | **実機**（Meridian 経由）。ファームの改造（khr-getup.5）、画面なしの歩行 `walk_session.py`、起き上がり `getup_session.py`、サーボの電流・設定の読み出し、実機の記録と動画の解析。機体の現状は `real/ROBOT_STATUS.md`、中の地図は `real/README.md` |
+| [`labmeasure/`](labmeasure/) | **真上のカメラで歩行を測る研究室版**（2026-12-21〜）。機体・歩き方を問わない（四脚・二足のプロファイル）。印刷・校正・配置・測定・精度の確かめ・機体の履歴・二足の足跡（試作）。Genesis・Meridian に依存しない。手順は `labmeasure/README.md` |
 | [`sysid/`](sysid/) | 実機の記録と学習環境の突き合わせ（ずれの原因探し・区間の再生） |
 | [`getup/`](getup/) | **起き上がり**（転倒 → 四脚の姿勢）。環境・学習・検証・初期状態のデータ。版ごとの記録は `getup/DIARY.md`、中の地図は `getup/README.md` |
 | [`khr_common/`](khr_common/) | シミュと実機で共用する、Genesis に依存しないコード（関節の対応・重力・行動の後処理・胴体の高さ・左右反転・パス） |
@@ -41,6 +42,7 @@ cd /home/tora/gsw4/khr_rl_tora
 python quad/khr_train_quad31.py -e khr-quadruped31-s1 -B 4096 -I 4000 --seed 1     # 四脚 v31 の学習
 python quad/khr_quad_eval_metrics.py -e khr-quadruped31-s1 --env khr_quad_env21 -n 128   # 測定
 python -m real.walk_session --help                                                  # 実機の歩行（real/README.md）
+python -m labmeasure selftest                                                       # 歩行の測定の研究室版（labmeasure/README.md）
 nohup bash getup/jobs/run_v12.sh > logs/getup_jobs/run_v12.log 2>&1 &               # 起き上がりの学習と検証（getup/README.md）
 python -m getup.eval_getup -e getup12-real-s3                                       # 起き上がりの検証（動画つき）
 python -m real.getup_session getup --help                                           # 実機の起き上がり

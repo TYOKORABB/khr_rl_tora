@@ -1,0 +1,25 @@
+# KHR-3HV の四脚歩行（2026-12 の本番の測定と同じ値）。値は定規で測って直す。
+name: khr3hv_quadruped
+kind: quadruped
+robot_marker:
+  id: 0                      # ArUco DICT_4X4_50
+  size_m: 0.057              # 黒い四角の一辺（印刷の 95 % で 57 mm。定規で確かめる）
+  height_m: 0.2775           # 四脚の初期姿勢で、床から背中のマーカーの面まで（定規）
+  yaw_offset_deg: 0.0        # 貼り付けの角度（左回りが正）。python -m labmeasure marker-yaw で求める
+floor_markers:
+  ids: [10, 11, 12, 13, 14, 15]
+  size_m: 0.143
+area:
+  margin_m: 0.15             # 床のマーカーの中心で囲んだ範囲の、この内側を歩く範囲とする
+segment:
+  still_speed_mps: 0.01      # これより遅く、
+  still_yaw_dps: 2.0         # 向きの変わりもこれより小さい状態が、
+  still_s: 0.8               # この秒数続いたら「止まっている」
+  max_gap_s: 0.5             # 1 回の途中でこれより長く見えなければ無効
+  jump_m: 0.05               # 1 フレームでこれより跳んだら（手で持ち上げた）無効
+  gait_period_s: 0.5         # 歩容の 1 周期。速さの時間変化はこの幅でならす
+fall:
+  tilt_deg: 45               # マーカーの面が鉛直からこれより傾いた状態が
+  height_drop_m: 0.10        # または、マーカーの高さがこれより下がった状態が
+  hold_s: 0.3                # この秒数続いたら転倒
+  lost_s: 1.5                # 範囲の内側で見えなくなってこの秒数たったら「転倒か遮り」

@@ -1,0 +1,33 @@
+# KHR-3HV の二足歩行（仮の値。マーカーの貼り場所と高さは本人が決めて定規で測る）。
+# マーカーは頭の上か肩の上に、床と平行に貼る。足の甲に色のシールを貼ると足跡の試作（footprint）が使える。
+name: khr3hv_biped
+kind: biped
+robot_marker:
+  id: 0
+  size_m: 0.057
+  height_m: 0.40             # 仮。立った姿勢で床からマーカーの面まで（定規）
+  yaw_offset_deg: 0.0
+floor_markers:
+  ids: [10, 11, 12, 13, 14, 15]
+  size_m: 0.143
+area:
+  margin_m: 0.15
+segment:
+  still_speed_mps: 0.01
+  still_yaw_dps: 2.0
+  still_s: 0.8
+  max_gap_s: 0.5
+  jump_m: 0.05
+  gait_period_s: 0.6         # 仮。二足の 1 歩の周期の 2 倍（左右 1 組）にする
+fall:
+  tilt_deg: 45
+  height_drop_m: 0.12
+  hold_s: 0.3
+  lost_s: 1.5
+footprint:                   # 足の甲の色のシール（HSV、OpenCV の H は 0〜179）
+  sticker_height_m: 0.03     # 床からシールの面まで（定規）
+  left:  {h: [50, 80], s_min: 120, v_min: 80}    # 緑
+  right: {h: [140, 170], s_min: 120, v_min: 80}  # 赤紫
+  min_area_px: 30
+  contact_speed_mps: 0.03    # これより遅い状態が
+  contact_s: 0.15            # この秒数続いたら接地

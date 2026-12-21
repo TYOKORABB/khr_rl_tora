@@ -30,6 +30,7 @@ The git repository is **this directory (`khr_rl_tora/`)**, remote
 | `biped/` | Original bipedal baseline (`khr_env.py`, `khr_train.py`, `khr_eval.py`, `pd_test.py`, Eureka experiment) |
 | `go2_reference/` | Upstream Genesis Go2 example (reference only, not imported) |
 | `khr_common/`, `real/`, `sysid/`, `getup/` | Shared Genesis-free code / real robot / sim-vs-real / get-up (run as `python -m <pkg>.<name>`) |
+| `labmeasure/` | Lab-general overhead-camera walking measurement (2026-12-21~; robot-agnostic profiles, no Genesis/Meridian/khr_common imports, data to `~/labmeasure_data/`). `python -m labmeasure selftest`. The campaign code in `real/` stays frozen 12/21–1/8; grow this one instead |
 | `experiments/` | Research records (git-tracked). `logs/` = checkpoints (gitignored). `media/` = plots and videos |
 
 Always run from the repo root (`cd khr_rl_tora`): URDFs are read as `../assets/...` relative to the working directory,
