@@ -77,15 +77,25 @@ def walk_total(phases: list[dict]) -> dict:
     return {k: round(sum(p[k] for p in w), 4) for k in ("along_m", "lateral_m", "heading_deg")}
 
 
-def command_rate(traj, sched) -> dict:
-    """指令の区間の速さ。前・左は、その時の機体の向きから見た速度（学習で指令と比べているのと同じ座標）の平均"""
+def speed_series(traj, t0: float, t1: float) -> tuple[np.ndarray, np.ndarray]:
+    """t0〜t1 の速さの時間変化（12/21、command_rate と同じ式）。0.1 秒の格子で GAIT_S の幅の平均の位置を取り、差分を
+    その時の機体の向きから見た前・左の速さ [m/s] と向きの速さ [°/s] に直す。返すのは (時刻（隣り合う格子の中点）, [前, 左, 向き])。"""
     tj = _clean(traj)
-    a, b, cmd = main_segment(sched)
-    g = np.arange(a + SETTLE_S, b - GAIT_S / 2 + 1e-9, 0.1)
+    g = np.arange(t0, t1 + 1e-9, 0.1)
+    if len(g) < 2:
+        return np.zeros(0), np.zeros((0, 3))
     P = np.array([_mean(tj, t - GAIT_S / 2, t + GAIT_S / 2) for t in g])
     psi = np.radians((P[1:, 2] + P[:-1, 2]) / 2)
     d = np.diff(P, axis=0) / np.diff(g)[:, None]
-    v = np.array([(np.cos(psi) * d[:, 0] + np.sin(psi) * d[:, 1]).mean(), (-np.sin(psi) * d[:, 0] + np.cos(psi) * d[:, 1]).mean(), d[:, 2].mean()])
+    v = np.c_[np.cos(psi) * d[:, 0] + np.sin(psi) * d[:, 1], -np.sin(psi) * d[:, 0] + np.cos(psi) * d[:, 1], d[:, 2]]
+    return (g[1:] + g[:-1]) / 2, v
+
+
+def command_rate(traj, sched) -> dict:
+    """指令の区間の速さ。前・左は、その時の機体の向きから見た速度（学習で指令と比べているのと同じ座標）の平均"""
+    a, b, cmd = main_segment(sched)
+    _, vs = speed_series(traj, a + SETTLE_S, b - GAIT_S / 2)
+    v = vs.mean(0)
     k = int(np.argmax(np.abs(cmd) / np.array([0.3, 0.15, 0.5])))
     c = cmd * np.array([1, 1, 180 / math.pi])
     return {"forward_mps": round(float(v[0]), 4), "left_mps": round(float(v[1]), 4), "yaw_dps": round(float(v[2]), 2),

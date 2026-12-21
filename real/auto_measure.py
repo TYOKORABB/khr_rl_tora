@@ -17,6 +17,9 @@
 （部屋に固定）なら機体から見たずれの向きが逆になり、機体の側の原因なら同じになるので、report で 2 つに分ける。
 自動の判定: 追跡が 0.5 秒より長く途切れた・範囲の外へ出そうで中止した・通信や安全装置で止まった回は無効の候補。転倒は無効にせず
 結果として数える（距離の平均には入れない）。人や物が触れたかは本人が動画で決める（report のあとで runs.jsonl の valid_by_person）。
+機体の点検（12/21）: walk_session が go ごとに、初期姿勢のずれ・関節の追従（real/track_watch.py）・肩と肘のピッチの電流と温度を
+返すので runs に残す（go_check、要約は robot_check）。go の前の初期姿勢のずれが 5° を超える、歩行中に追従しない関節で止まった、
+温度の中央値が 70 度（目安）を超えた、のどれかなら「機体の異常」として声で知らせ、通しを止める（機体を確かめてから始め直す）。
 記録: experiments/real/<日付>_auto/（runs.jsonl・session.json・layout.json、git に入れる）、real/data/raw/auto_measure/<時刻>/（動画・
 フレームの時刻・位置の履歴、git に入れない）。walk_session の記録（npz・要約）もいつもどおり残る。
 """
@@ -38,6 +41,7 @@ from khr_common.paths import REPO_ROOT
 from real import walk_session as ws
 from real.auto_return import ReturnCfg, ReturnCtrl, unwrap_step, wrap
 from real import run_quant as rq
+from real.track_watch import ja_name, tel_alarm
 from real.overhead_cam import RAW, Camera, FakeCamera, PoseEstimator, apply_from_calib, say_ja, synthetic_setup, visible_area
 
 # 方向: (指令の列, 始めの向き [deg], 見込みの移動（前, 左）[m], 名前)。見込みは 11/10 の目視とシミュから。2 回目からは前の回の平均を使う
@@ -51,6 +55,33 @@ DIRS = {
 }
 CAM_SHIFT_WARN_MM = 10.0             # これより動いて見えたら声で知らせ、report にも出す（止めはしない）。動いていない録画の読みは最大 4.5 mm、台が動いたときは 18.8 mm（12/17）
 ORDER = ["forward", "backward", "left", "right", "turn_left", "turn_right"]
+FAULT_WORDS = ("が目標に追従しない", "が目標から平均", "初期姿勢で")   # walk_session の止まった理由のうち、機体の異常とするもの（12/21）
+
+
+def robot_fault(reason) -> bool:
+    return any(w in str(reason or "") for w in FAULT_WORDS)
+
+
+def fault_say(reason: str) -> str:
+    """止まった理由の読み上げ用（関節名を日本語に、かっこの中は読まない）。"""
+    r = str(reason).split("（")[0]
+    for n in ws.JOINT2SLOT:
+        r = r.replace(n + " ", ja_name(n)).replace(n, ja_name(n))
+    return r
+
+
+def robot_check(go_check: dict | None) -> dict | None:
+    """go_check（walk_session）から runs に並べる要約: 初期姿勢のずれ、追従の比のいちばん低い関節、温度・電流の最大。"""
+    if not go_check:
+        return None
+    tr, tel = go_check.get("track") or {}, go_check.get("tel") or {}
+    w = tr.get("worst") or {}
+    tmed = {k: v for k, v in (tel.get("tmp_med_C") or {}).items() if v is not None}
+    cmax = {k: v for k, v in (tel.get("cur_max_A") or {}).items() if v is not None}
+    return {"stance_err_deg": go_check.get("stance_err_deg"), "stance_err_joint": go_check.get("stance_err_joint"),
+            "follow_worst_joint": w.get("joint"), "follow_ratio_min": w.get("ratio_min"), "follow_ratio_med": w.get("ratio_med"),
+            "track_fired": tr.get("fired"), "tmp_med_max_C": max(tmed.values(), default=None),
+            "tmp_joint": max(tmed, key=tmed.get) if tmed else None, "cur_max_A": max(cmax.values(), default=None)}
 
 
 def say(text: str, quiet: bool = False):
@@ -158,8 +189,11 @@ class WalkSessionRobot:
             return json.loads(d.read_text())
         s = ws.server_status()
         if s and s["phase"] == "stopped":
-            return {"ok": False, "reason": s.get("reason"), "server_stopped": True}
+            return {"ok": False, "reason": s.get("reason"), "server_stopped": True, "go_check": s.get("go_check")}
         return None
+
+    def status(self) -> dict:
+        return ws.server_status() or {}
 
     def wait_stance(self, timeout: float) -> bool:
         return ws.wait_phase("stance", timeout)
@@ -179,12 +213,18 @@ class WalkSessionRobot:
                 self.proc.wait(15)
             except subprocess.TimeoutExpired:
                 self.proc.kill()
+            self.proc = None
+
+    def limp(self):
+        """休みのあいだ脱力する（--rest-limp、12/21）。serve を終え、start で立ち上げ直す（今の角度から初期姿勢へ 3 秒）。"""
+        self.shutdown()
 
 
 class FakeRobot:
     """実機なしの試験用の機体: 指令に一次遅れで追いつく速度で床を動く（実機に寄せて前は遅く、前後とも右へずれる）。
     walk_session と同じ決まり（外からの指令の途絶え・終わりの知らせ・中止、終わったら 1 秒で初期姿勢へ）。初期姿勢へ戻すとき
-    数 cm・数度ずれる（学習環境の return_sim で見えたもの）。faults = {測る回の番号: "fall" / "runaway" / "hide"}。"""
+    数 cm・数度ずれる（学習環境の return_sim で見えたもの）。faults = {測る回の番号: "fall" / "runaway" / "hide" / "stuck"（歩き始めて
+2 秒で追従しない関節で止まる）/ "stance"（その回の前の初期姿勢のずれが 7°）/ "hot"（その回の温度の中央値が 72 度）}。"""
 
     def __init__(self, pose=(0.0, 0.0, 0.0), faults: dict | None = None, seed: int = 0):
         self.p = np.array(pose, dtype=float)
@@ -200,6 +240,8 @@ class FakeRobot:
         self._lock = threading.Lock()
         self._stop = False
         self.gain = np.array([0.55, 0.8, 0.9])
+        self.n_limp = 0
+        self.stop_check = None
         self.th = threading.Thread(target=self._loop, daemon=True)
         self.th.start()
 
@@ -209,8 +251,30 @@ class FakeRobot:
 
     def start(self) -> bool:
         with self._lock:
+            if self.phase == "limp":                                  # 脱力から立ち上がると数 cm・数度ずれる
+                self.p += np.r_[self.rng.normal(0, 0.015, 2), self.rng.normal(0, math.radians(3.0))]
             self.phase, self.reason, self.v[:] = "stance", None, 0.0
         return True
+
+    def limp(self):
+        with self._lock:
+            self.phase, self.reason = "limp", "休み（脱力）"
+            self.n_limp += 1
+
+    def status(self) -> dict:
+        nxt = self.faults.get(self.n_run + 1)
+        return {"phase": "stopped" if self.phase == "limp" else self.phase, "reason": self.reason,
+                "stance_err_deg": 7.0 if nxt == "stance" else 1.2, "stance_err_joint": "l_elbow_pitch" if nxt == "stance" else "l_ankle_pitch"}
+
+    def _go_check(self, f) -> dict:
+        tmp = {n: 43.0 for n in ("l_shoulder_pitch", "l_elbow_pitch", "r_shoulder_pitch", "r_elbow_pitch")}
+        if f == "hot":
+            tmp["r_elbow_pitch"] = 72.0
+        return {"stance_err_deg": 1.2, "stance_err_joint": "l_ankle_pitch",
+                "track": {"n_checks": 20, "fired": self.reason if f == "stuck" else None,
+                          "worst": {"joint": "l_elbow_pitch", "ratio_min": 0.1, "ratio_med": 0.1} if f == "stuck" else
+                          {"joint": "c_chest_yaw", "ratio_min": 0.45, "ratio_med": 0.6}},
+                "tel": {"tmp_med_C": tmp, "cur_max_A": {n: 0.5 for n in tmp}}}
 
     def go(self, schedule=None, live=False, max_s=40.0) -> str:
         with self._lock:
@@ -233,8 +297,8 @@ class FakeRobot:
         with self._lock:
             if rid in self.done:
                 return self.done[rid]
-            if self.phase == "stopped":
-                return {"ok": False, "reason": self.reason, "server_stopped": True}
+            if self.phase in ("stopped", "limp"):
+                return {"ok": False, "reason": self.reason, "server_stopped": True, "go_check": self.stop_check}
         return None
 
     def wait_stance(self, timeout: float) -> bool:
@@ -242,7 +306,7 @@ class FakeRobot:
         while time.monotonic() < t_end:
             if self.phase == "stance":
                 return True
-            if self.phase == "stopped":
+            if self.phase in ("stopped", "limp"):
                 return False
             time.sleep(0.01)
         return False
@@ -253,7 +317,7 @@ class FakeRobot:
                 self.cur["abort"] = True
 
     def alive(self) -> bool:
-        return self.phase != "stopped"
+        return self.phase not in ("stopped", "limp")
 
     def shutdown(self):
         self._stop = True
@@ -292,10 +356,15 @@ class FakeRobot:
                     if f == "fall" and el > 2.0:
                         self.phase, self.reason = "stopped", "転倒（四脚の向きから 60° 傾いた状態が 0.3 s 続いた）"
                         continue
+                    if f == "stuck" and el > 2.0:
+                        self.phase = "stopped"
+                        self.reason = "l_elbow_pitch が目標に追従しない（直近 2 秒で目標は 6.0° 動いたが実測は 0.3°、go から 2.00 秒）"
+                        self.stop_check = self._go_check(f)
+                        continue
                     if f == "hide" and 2.0 < el < 2.1:
                         self.hidden_until = now + 0.8
                     if end is not None:
-                        self.done[c["id"]] = {"ok": True, "reason": end, "t_go_mono": c["t_go"], "t_end_mono": now}
+                        self.done[c["id"]] = {"ok": True, "reason": end, "t_go_mono": c["t_go"], "t_end_mono": now, "go_check": self._go_check(f)}
                         self.phase, self.t_back = "to_stance_after", now
                         self.settle = np.r_[self.rng.normal(0, 0.012, 2), self.rng.normal(0, math.radians(2.0))]
                         continue
@@ -340,6 +409,7 @@ class Campaign:
         self.records: list[dict] = []
         self.k = 0
         self.runs_path = out_dir / "runs.jsonl"
+        self.stop_reason = None                                        # 通しを途中で止めた理由（機体の異常など、12/21）
 
     def quiet_say(self, text):
         say(text, self.a.quiet)
@@ -431,13 +501,17 @@ class Campaign:
         sched, _, _, name = self.sched[d]
         self.k += 1
         rec = {"k": self.k, "dir": d, "name": name, "flip": flip, "attempt": attempt, "schedule": sched, "time": dt.datetime.now().isoformat(timespec="seconds")}
+        st = self.robot.status()
+        if st.get("phase") == "stopped":                              # 休みのあいだや回の間に serve が止まっていた
+            rec.update(result="機体の異常" if robot_fault(st.get("reason")) else "無効", reason=st.get("reason"))
+            return rec
         goal = self.start_for(d, flip)
         rec["start_goal"] = [round(goal[0], 3), round(goal[1], 3), round(math.degrees(goal[2]), 1)]
         print(f"[{self.k:2d}] {name}（{attempt} 回目{'、逆向き' if flip else ''}）: 始めの位置 {rec['start_goal']} へ", flush=True)
         rp = self.reposition(goal)
         rec["reposition"] = rp
         if not rp["ok"]:
-            rec.update(result="戻れない", reason=rp["reason"])
+            rec.update(result="機体の異常" if robot_fault(rp["reason"]) else "戻れない", reason=rp["reason"])
             return rec
         p0 = self.tr.still_pose(0.5)
         if p0 is None:
@@ -449,6 +523,12 @@ class Campaign:
         rec["cam_shift_mm"] = None if sh is None else round(sh, 1)
         if sh is not None and sh > CAM_SHIFT_WARN_MM:
             self.quiet_say(f"カメラが {sh:.0f} ミリ動いています")
+        # 12/21: go の前の初期姿勢のずれ（walk_session の go の関所と同じ 5°）。18:31 は 3.2° で通り、歩き出してから肘が止まった
+        st = self.robot.status()
+        rec["stance_err_deg"], rec["stance_err_joint"] = st.get("stance_err_deg"), st.get("stance_err_joint")
+        if (rec["stance_err_deg"] or 0.0) > ws.GO_MAX_ERR_DEG:
+            rec.update(result="機体の異常", reason=f"初期姿勢で {rec['stance_err_joint']} が {rec['stance_err_deg']}° ずれている（上限 {ws.GO_MAX_ERR_DEG:.0f}°）")
+            return rec
         rid = self.robot.go(sched)
         flags, t_go = [], time.monotonic()
         while True:
@@ -460,10 +540,14 @@ class Campaign:
                 self.robot.abort()
                 flags.append("範囲の外")
             time.sleep(0.02)
+        rec["go_check"] = dn.get("go_check")
+        rec["robot_check"] = robot_check(dn.get("go_check"))
         if dn.get("server_stopped"):
             fell = "転倒" in str(dn.get("reason"))
-            rec.update(result="転倒" if fell else "無効", reason=dn.get("reason"), t_go_mono=t_go, t_end_mono=time.monotonic())
+            rec.update(result="転倒" if fell else "機体の異常" if robot_fault(dn.get("reason")) else "無効", reason=dn.get("reason"),
+                       t_go_mono=t_go, t_end_mono=time.monotonic())
             return rec
+        rec["alarm"], rec["warn"] = tel_alarm((dn.get("go_check") or {}).get("tel"))
         t_go, t_end = dn["t_go_mono"], dn["t_end_mono"]
         self.robot.wait_stance(5.0)
         time.sleep(0.3)
@@ -525,6 +609,14 @@ class Campaign:
         attempt = 1 + sum(r["dir"] == d for r in self.records)
         rec = self.measure(d, attempt, flip)
         self.save(rec)
+        if rec["result"] == "機体の異常" or rec.get("alarm"):          # 12/21: 機体を確かめるまで続けない
+            why = rec["reason"] if rec["result"] == "機体の異常" else rec["alarm"]
+            self.stop_reason = f"機体の異常: {why}"
+            print(f"[stop] {self.stop_reason}。通しを止めます", flush=True)
+            self.quiet_say(f"{fault_say(why)}。通しを止めます。機体を確かめてください")
+            return False
+        if rec.get("warn"):
+            self.quiet_say(rec["warn"])
         if rec["result"] == "有効":
             if d in ("turn_left", "turn_right"):
                 self.quiet_say(f"{rec['name']}、{abs(rec['heading_change_deg']):.0f} 度")
@@ -545,8 +637,18 @@ class Campaign:
                 if not self.one(d, flip):
                     return
             if rnd < a.rounds and a.rest_s > 0:
-                self.quiet_say(f"{a.rest_s:.0f} 秒休みます")
-                time.sleep(a.rest_s)
+                if getattr(a, "rest_limp", False):                     # 12/21: 力を抜いて休む（実機で試すまで既定は切）
+                    self.quiet_say(f"{a.rest_s:.0f} 秒、力を抜いて休みます")
+                    self.robot.limp()
+                    time.sleep(a.rest_s)
+                    self.quiet_say("初期姿勢へ動かします")
+                    if not self.robot.start():
+                        self.stop_reason = "休みのあと初期姿勢になりません"
+                        self.quiet_say(f"{self.stop_reason}。止めます")
+                        return
+                else:
+                    self.quiet_say(f"{a.rest_s:.0f} 秒休みます")
+                    time.sleep(a.rest_s)
         # 有効な回が足りない方向を足す（1 方向で最大 max_attempts 回）
         plan = {f: sum((k in a.flip_rounds) == f for k in range(1, a.rounds + 1)) for f in (False, True)}
         for d in order:
@@ -606,6 +708,7 @@ def run_campaign(a, robot, cam, est, out_dir: Path, raw_dir: Path) -> list[dict]
         tr.stop()
         meta["ended"] = dt.datetime.now().isoformat(timespec="seconds")
         meta["n_records"] = len(camp.records)
+        meta["stop_reason"] = camp.stop_reason
         (out_dir / "session.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1, default=str) + "\n")
     return camp.records
 
@@ -613,6 +716,9 @@ def run_campaign(a, robot, cam, est, out_dir: Path, raw_dir: Path) -> list[dict]
 def cmd_run(a) -> int:
     calib = json.loads(Path(a.calib).read_text())
     layout = json.loads(Path(a.layout).read_text())
+    if a.marker_yaw_deg is not None:                                   # 12/21: 背中のマーカーの貼り付けの角度（layout の値より優先）
+        layout["robot_yaw_offset_deg"] = a.marker_yaw_deg
+    print(f"[info] 背中のマーカーの貼り付けの角度 {layout.get('robot_yaw_offset_deg', 0.0)}°（向きから引く）", flush=True)
     stamp = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
     out_dir = Path(a.out) if a.out else REPO_ROOT / "experiments" / "real" / f"{dt.date.today():%Y%m%d}_auto"
     raw_dir = RAW / stamp
@@ -653,6 +759,10 @@ def sim_run(d: str, kp: int) -> dict | None:
     tj, sched = rq.base_to_marker(j["xy_t"]), ws.parse_schedule(j["schedule"])
     ph = rq.phase_table(tj, sched)
     return {"traj": tj, "schedule": j["schedule"], "phases": ph, "walk": rq.walk_total(ph), "rate": rq.command_rate(tj, sched)}
+
+
+def fmt_v(v, nd: int = 1) -> str:
+    return "―" if v is None else f"{v:.{nd}f}"
 
 
 def fmt(v, nd: int = 3, unit: str = "") -> str:
@@ -747,8 +857,19 @@ def cmd_report(a) -> int:
         parts.append(("機体側の記録", "指令の区間の値。電流と温度は肩と肘のピッチの 4 個のうちの最大（換算は目安）。",
                       table(["方向", "横の傾き [°]", "前後の傾き [°]", "関節の追従誤差 [°]", "追従誤差の 95 % 点 [°]", "歩容の周波数 [Hz]", "電流の最大 [A]",
                              "温度の最大 [℃]", "向き カメラ − ジャイロ [°]"], body)))
+    chk = [[str(r["k"]), DIRS[r["dir"]][3], r["result"], fmt_v(r.get("stance_err_deg"), 1) + (f"（{ja_name(r['stance_err_joint'])}）" if r.get("stance_err_joint") else ""),
+            "―" if not (c := r.get("robot_check") or {}).get("follow_worst_joint") else f"{ja_name(c['follow_worst_joint'])} {c['follow_ratio_min']:.2f}",
+            fmt_v(c.get("tmp_med_max_C"), 0) + (f"（{ja_name(c['tmp_joint'])}）" if c.get("tmp_joint") else ""), fmt_v(c.get("cur_max_A"), 1)]
+           for r in runs if r.get("robot_check") or r["result"] == "機体の異常"]
+    if chk:
+        parts.append(("機体の点検（1 回ごと）", "初期姿勢のずれは go の直前の最大の関節。追従の比は、目標が 2 秒で 4° 以上動いた窓の「実測の幅 ÷ 目標の幅」の最小"
+                      "（real/track_watch.py、正常な記録では 0.45 以上、腰のヨーは機体 B で 0.2 程度まで）。温度は肩と肘のピッチの go 中の中央値の最大（換算は目安）。",
+                      table(["回", "方向", "結果", "初期姿勢のずれ [°]", "追従の比の最小", "温度 [℃]", "電流の最大 [A]"], chk)))
+    if meta_stop := (json.loads((session / "session.json").read_text()).get("stop_reason") if (session / "session.json").exists() else None):
+        parts.append(("通しを止めた理由", "", meta_stop))
     figs = plots(session, runs, dirs)
-    n = {k: sum(r["result"] in v for r in runs) for k, v in (("有効", ("有効",)), ("転倒", ("転倒",)), ("無効と戻れない", ("無効", "戻れない")))}
+    n = {k: sum(r["result"] in v for r in runs) for k, v in (("有効", ("有効",)), ("転倒", ("転倒",)), ("無効と戻れない", ("無効", "戻れない")),
+                                                            ("機体の異常", ("機体の異常",)))}
     meta = json.loads((session / "session.json").read_text()) if (session / "session.json").exists() else {}
     text = "\n\n".join(f"## {h}\n" + (f"\n{note}\n" if note else "") + f"\n{t}" for h, note, t in parts)
     (session / "README_draft.md").write_text(f"""# 歩行の測り直し（自動で進めた回、下書き）
@@ -767,9 +888,10 @@ def cmd_report(a) -> int:
 
 - 軌跡: `{figs[0].name}`
 - 時間の変化: `{figs[1].name}`
+- 速さの時間変化: `{figs[2].name}`
 """)
     print(text)
-    print(f"[ok  ] {session / 'README_draft.md'}、{figs[0].name}、{figs[1].name}")
+    print(f"[ok  ] {session / 'README_draft.md'}、{'、'.join(f.name for f in figs)}")
     return 0
 
 
@@ -786,7 +908,7 @@ def plots(session: Path, runs: list[dict], dirs: list[str]) -> list[Path]:
     ink, orange, gray = "#0b0b0b", "#eb6834", "#b8b7b0"
     blues = dict(zip(KPS, ("#104281", "#256abf", "#5598e7", "#9ec5f4")))          # 比例ゲインの大きい順に濃く
     out = []
-    for kind, fname in (("path", "trajectories.png"), ("time", "time_series.png")):
+    for kind, fname in (("path", "trajectories.png"), ("time", "time_series.png"), ("speed", "speed_series.png")):
         fig, axes = plt.subplots(2, 3, figsize=(13, 8.6))
         for ax in axes.ravel()[len(dirs):]:
             ax.axis("off")
@@ -795,16 +917,34 @@ def plots(session: Path, runs: list[dict], dirs: list[str]) -> list[Path]:
             turn = d.startswith("turn")
             # 時間の図の縦軸: 前進・後退は前、左・右は左、旋回は向き
             col, yl = (3, "向き [°]") if turn else (1, "前 [m]") if d in ("forward", "backward") else (2, "左 [m]")
+            if kind == "speed":                                        # 12/21: 速さの時間変化（run_quant.speed_series、指令の区間の速さと同じ式）
+                col, yl = (2, "左回りの速さ [°/s]") if turn else (0, "前への速さ [m/s]") if d in ("forward", "backward") else (1, "左への速さ [m/s]")
+                if rr:
+                    sch = ws.parse_schedule(rr[0]["schedule"])
+                    tt, cc = [0.0], []
+                    for c_, sec in sch:
+                        tt.append(tt[-1] + sec)
+                        cc.append(c_[col] * (180 / math.pi if turn else 1.0))
+                    ax.step(tt, cc + [cc[-1]], where="post", color=gray, lw=1.2, ls=":")
+                    a_, b_, _ = rq.main_segment(sch)
+                    ax.axvspan(a_ + rq.SETTLE_S, b_ - rq.GAIT_S / 2, color="#f2f1ec", zorder=0)
+
+            def xy(t):
+                if kind == "path":
+                    return t[:, 1], t[:, 2]
+                if kind == "time":
+                    return t[:, 0], t[:, col]
+                ts, vs = rq.speed_series(t, t[0, 0] + rq.GAIT_S / 2, t[-1, 0] - rq.GAIT_S / 2)
+                return ts, vs[:, col] if len(vs) else vs
             for kp in KPS:
                 s = sim_run(d, kp)
                 if s is not None and rr and s["schedule"] == rr[0]["schedule"]:
-                    t = s["traj"]
-                    ax.plot(*((t[:, 1], t[:, 2]) if kind == "path" else (t[:, 0], t[:, col])), color=blues[kp], lw=2)
+                    ax.plot(*xy(np.asarray(s["traj"], float)), color=blues[kp], lw=2)
             for r in rr:
                 t = np.array(r["traj"])
                 good = r["result"] == "有効"
                 c = gray if not good else orange if r.get("flip") else ink
-                ax.plot(*((t[:, 1], t[:, 2]) if kind == "path" else (t[:, 0], t[:, col])), color=c, lw=1.1, ls="-" if good else "--")
+                ax.plot(*xy(t), color=c, lw=1.1, ls="-" if good else "--")
             ax.set_title(f"{DIRS[d][3]}（有効 {sum(r['result'] == '有効' for r in rr)} 回）")
             ax.grid(True, color="#e4e3de")
             ax.spines[["top", "right"]].set_visible(False)
@@ -815,8 +955,13 @@ def plots(session: Path, runs: list[dict], dirs: list[str]) -> list[Path]:
             else:
                 ax.set(xlabel="歩き始めからの時間 [s]", ylabel=yl)
         h = [Line2D([], [], color=ink), Line2D([], [], color=orange), Line2D([], [], color=gray, ls="--")] + [Line2D([], [], color=blues[k], lw=2) for k in KPS]
-        fig.legend(h, ["実機 普通の向き", "実機 逆の向き", "実機 無効"] + [f"シミュ 比例ゲイン {k}" for k in KPS], ncol=7, loc="lower center", frameon=False)
-        fig.suptitle("機体から見た背中のマーカーの軌跡（始めの位置と向きが原点）" if kind == "path" else "時間の変化")
+        lab = ["実機 普通の向き", "実機 逆の向き", "実機 無効"] + [f"シミュ 比例ゲイン {k}" for k in KPS]
+        if kind == "speed":
+            h.append(Line2D([], [], color=gray, ls=":"))
+            lab.append("指令")
+        fig.legend(h, lab, ncol=len(h), loc="lower center", frameon=False)
+        fig.suptitle({"path": "機体から見た背中のマーカーの軌跡（始めの位置と向きが原点）", "time": "時間の変化",
+                      "speed": f"速さの時間変化（{rq.GAIT_S} 秒の幅でならした位置の差分、その時の機体の向きから見た速さ。薄い帯は指令の区間の速さを読む範囲）"}[kind])
         fig.tight_layout(rect=(0, 0.04, 1, 1))
         out.append(session / fname)
         fig.savefig(out[-1], dpi=110)
@@ -897,7 +1042,37 @@ def cmd_selftest(a) -> int:
         check(f"偽の機体の右へのずれ（機体の側）を分けられる: 機体 {sp['body']:+.3f} m・部屋 {sp['room']:+.3f} m", sp["body"] < -0.1 and abs(sp["room"]) < 0.04)
         tr_ = [r["rate"]["yaw_dps"] for r in recs if r["dir"] == "turn_left" and r["result"] == "有効"]
         check(f"左旋回の速さ {np.round(tr_, 1).tolist()} °/s（偽の機体は 25.8）", all(abs(v - 25.8) < 1.5 for v in tr_))
+        check("有効な回に機体の点検の要約がある", all(r.get("robot_check") for r in recs if r["result"] == "有効"))
         cmd_report(argparse.Namespace(session=str(out), raw_walk=str(Path(tmp) / "none")))
+
+        # 12/21: 機体の異常で通しを止める・力を抜いて休む（前進と左旋回の 2 巡の短い通し）
+        def mini(name, faults, **kw):
+            rb = FakeRobot(pose=(0.1, 0.05, math.radians(10)), faults=faults, seed=1)
+            cm = FakeCamera(K, R, t, layout, rb.visible_pose, size=size, fps=15.0)
+            cm.start()
+            ns2 = argparse.Namespace(**{**vars(ns), "rounds": 2, "flip_rounds": [], "dirs": ["forward", "turn_left"], "min_valid": 1,
+                                        "max_attempts": 2, **kw})
+            o = Path(tmp) / name
+            try:
+                rr = run_campaign(ns2, rb, cm, est, o, Path(tmp) / f"raw_{name}")
+            finally:
+                cm.stop()
+                rb.shutdown()
+            meta = json.loads((o / "session.json").read_text())
+            print(f"[selftest] {name}: {[r['result'] for r in rr]}、止めた理由 {meta.get('stop_reason')}")
+            return rb, rr, meta
+        rb, rr, meta = mini("rest_limp", {}, rest_s=1.0, rest_limp=True)
+        check("休みのあいだ脱力し、立ち上げ直して続ける", rb.n_limp == 1 and [r["result"] for r in rr] == ["有効"] * 4 and meta["stop_reason"] is None)
+        rb, rr, meta = mini("stuck", {2: "stuck"})
+        check("歩行中に追従しない関節で止まったら、機体の異常として通しを止める",
+              len(rr) == 2 and rr[-1]["result"] == "機体の異常" and "追従しない" in str(meta["stop_reason"])
+              and (rr[-1].get("robot_check") or {}).get("follow_worst_joint") == "l_elbow_pitch")
+        rb, rr, meta = mini("stance", {1: "stance"})
+        check("go の前の初期姿勢のずれが 5° を超えたら歩かずに止める", len(rr) == 1 and rr[0]["result"] == "機体の異常" and "初期姿勢で" in rr[0]["reason"]
+              and rb.n_run == 0)
+        rb, rr, meta = mini("hot", {1: "hot"})
+        check("温度の中央値が 70 度を超えたら、その回は残して通しを止める", len(rr) == 1 and rr[0]["result"] == "有効" and "温度" in str(rr[0].get("alarm")))
+        check("読み上げは関節名を日本語にする", fault_say("l_elbow_pitch が目標に追従しない（直近 2 秒）") == "左肘のピッチが目標に追従しない")
     print(f"auto_measure selftest: {'OK' if ok else 'NG'}")
     return 0 if ok else 1
 
@@ -908,6 +1083,8 @@ def main(argv=None) -> int:
     s = sp.add_parser("run")
     s.add_argument("--calib", required=True)
     s.add_argument("--layout", required=True, help="real.overhead_cam layout の出力（robot_height_m は定規の値）")
+    s.add_argument("--marker-yaw-deg", type=float, default=None,
+                   help="背中のマーカーの貼り付けの角度 [deg]（左回りが正、overhead_cam marker-yaw で求める）。layout の robot_yaw_offset_deg より優先")
     s.add_argument("--dev", default="/dev/video0")
     s.add_argument("--fps", type=int, default=30)
     s.add_argument("--out", default=None, help="既定 experiments/real/<日付>_auto")
@@ -919,6 +1096,8 @@ def main(argv=None) -> int:
     s.add_argument("--esp-ip", default=None, help="機体の ESP32 のアドレス（既定は board_ip.txt。記録には残さない）")
     s.add_argument("--dirs", nargs="+", default=ORDER, choices=ORDER)
     s.add_argument("--rest-s", type=float, default=60.0, help="1 巡ごとの休み（初期姿勢で保持）")
+    s.add_argument("--rest-limp", action="store_true",
+                   help="休みのあいだ脱力する（serve を終えて立ち上げ直す。今の角度から初期姿勢へ 3 秒）。12/21: 実機で試すまで使わない")
     s.add_argument("--min-valid", type=int, default=3)
     s.add_argument("--max-attempts", type=int, default=8)
     s.add_argument("--final-tol-mm", type=float, default=50.0)

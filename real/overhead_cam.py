@@ -8,10 +8,15 @@
   python -m real.overhead_cam calib --out real/calib/overhead_cam.json  # 校正の板（ChArUco）を 30 秒ほど動かして写す → 内部パラメータ
   python -m real.overhead_cam layout --calib C --out L.json [--robot-height 0.215] [--check 10,12,2.000]
       # 床のマーカーの位置関係とカメラの高さ・傾きを 3 秒の動画から求める（メジャーの代わり。--check で 1 か所だけ確かめる）
+  python -m real.overhead_cam marker-yaw --front-left-mm 12.0 --front-right-mm 10.5 --width-mm 50 [--layout L.json --write]
+      # 背中のマーカーの貼り付けの角度（12/21）。定規で測ったすき間から求め、layout の robot_yaw_offset_deg に書く
   python -m real.overhead_cam selftest                                 # 合成画像で、配置の推定と移動量の誤差を確かめる
 
 床の座標: カメラの真下が原点、画面の右が +x、画面の上が +y（z は上）。真上から撮るので、画面の長い辺（x）を前進の向きにそろえる。
 時刻はすべて time.monotonic（walk_session の記録と同じ時計）。
+背中のマーカーの貼り付けの角度（12/21）: マーカーの上（頭の向き）が機体の前から左回りに δ ずれて貼ってあると、向きは δ だけ
+左回りに読め、前進 1.2 m で横に 1.2 × sin δ（1° で 2.1 cm）ずれて見える。逆向きから始めても機体と一緒に回るので分けられない。
+layout の robot_yaw_offset_deg = δ を、PoseEstimator が向きから引く（位置はマーカーの中心なので変わらない）。
 """
 from __future__ import annotations
 
@@ -231,6 +236,7 @@ class PoseEstimator:
         self.layout = layout
         self.fp = floor_points(layout)
         self.h = float(layout["robot_height_m"])
+        self.yaw_off = math.radians(float(layout.get("robot_yaw_offset_deg", 0.0)))   # 背中のマーカーの貼り付けの角度（12/21）
         self.R, self.t = camera_pose_from_layout(layout)
         self.det = detector()
         self.size = tuple(calib.get("size", (1920, 1080)))
@@ -240,6 +246,8 @@ class PoseEstimator:
 
     def robot_pose(self, rc: np.ndarray, h: float | None = None):
         c, yaw = marker_xy_yaw(ray_plane(rc, self.K, self.dist, self.R, self.t, self.h if h is None else h)[:, :2])
+        if self.yaw_off:
+            yaw = (yaw - self.yaw_off + math.pi) % (2 * math.pi) - math.pi
         return float(c[0]), float(c[1]), yaw
 
     def cam_shift_mm(self, found: dict) -> float | None:
@@ -758,6 +766,43 @@ def print_dist(lay: dict):
           + "、".join(f"{i}–{j} {d * 100:.1f} cm" for i, j, d in marker_distances(lay)))
 
 
+def yaw_from_front_gaps(left_mm: float, right_mm: float, width_mm: float) -> float:
+    """マーカーの台紙の前の辺（頭の側）から、その前にある機体の基準の線（前後の向きに直角、例えば胸の板の縁）までのすき間を、
+    辺の左の端と右の端で定規で測る（2 点の間隔 width_mm）。返すのは貼り付けの角度 δ [deg]（左回りが正）。
+    左のすき間が大きい = 左の端が後ろへ下がっている = 台紙が左回りに回っている。"""
+    return math.degrees(math.asin(max(-1.0, min(1.0, (left_mm - right_mm) / width_mm))))
+
+
+def yaw_from_left_gaps(front_mm: float, rear_mm: float, width_mm: float) -> float:
+    """同じく、台紙の左の辺から、その左にある機体の基準の線（前後の向きに平行、例えば胴体の左の側面）までのすき間を、辺の前の端と
+    後ろの端で測る。後ろのすき間が大きい = 前の端が左へ寄っている = 台紙が左回りに回っている。"""
+    return math.degrees(math.asin(max(-1.0, min(1.0, (rear_mm - front_mm) / width_mm))))
+
+
+def cmd_marker_yaw(a) -> int:
+    if a.front_left_mm is not None and a.front_right_mm is not None:
+        d = yaw_from_front_gaps(a.front_left_mm, a.front_right_mm, a.width_mm)
+        how = f"前の辺: 左 {a.front_left_mm} mm・右 {a.front_right_mm} mm・間隔 {a.width_mm} mm"
+    elif a.left_front_mm is not None and a.left_rear_mm is not None:
+        d = yaw_from_left_gaps(a.left_front_mm, a.left_rear_mm, a.width_mm)
+        how = f"左の辺: 前 {a.left_front_mm} mm・後ろ {a.left_rear_mm} mm・間隔 {a.width_mm} mm"
+    else:
+        sys.exit("[error] --front-left-mm と --front-right-mm、または --left-front-mm と --left-rear-mm を書く")
+    print(f"[info] {how} → 貼り付けの角度 δ = {d:+.2f}°（左回りが正）。補正しないと、前進 1.2 m の横のずれ（左が正）が "
+          f"{-1.2 * math.sin(math.radians(d)) * 100:+.1f} cm 余分に出る")
+    if a.layout:
+        lay = json.loads(Path(a.layout).read_text())
+        old = lay.get("robot_yaw_offset_deg")
+        if a.write:
+            lay["robot_yaw_offset_deg"] = round(d, 2)
+            lay["robot_yaw_offset_how"] = how
+            Path(a.layout).write_text(json.dumps(lay, indent=1, ensure_ascii=False))
+            print(f"[ok  ] {a.layout} の robot_yaw_offset_deg を {old} → {round(d, 2)} にした")
+        else:
+            print(f"[info] 今の {a.layout} の値は {old}。書き込むなら --write")
+    return 0
+
+
 def cmd_layout(a) -> int:
     calib = json.loads(Path(a.calib).read_text())
     K, dist = np.array(calib["K"]), np.array(calib["dist"])
@@ -770,6 +815,7 @@ def cmd_layout(a) -> int:
     lay = estimate_layout(frames, K, dist, a.floor_size)
     lay["robot_size_m"] = a.robot_size
     lay["robot_height_m"] = a.robot_height
+    lay["robot_yaw_offset_deg"] = a.marker_yaw_deg
     est = PoseEstimator(calib, lay)
     rcs = [f[ROBOT_ID] for f in (est.detect(g) for g in frames[::3]) if ROBOT_ID in f]
     h_img = robot_height_from_image(est, rcs, a.robot_size)
@@ -857,6 +903,33 @@ def cmd_selftest(a) -> int:
         dyaw = (dyaw + 180) % 360 - 180
         print(f"[selftest] 移動 {d_true:.3f} m → 測った {d_meas:.4f} m（差 {(d_meas - d_true) * 1000:+.1f} mm）、向きの変化の差 {dyaw:+.2f}°")
         ok &= abs(d_meas - d_true) < 0.005 and abs(dyaw) < 0.5
+    # 12/21: 背中のマーカーを左回りに 2° ずらして貼った機体が、床の上で真っすぐ 1.2 m 進む。補正なしでは向きが 2° 違って読め、
+    # 始めの向きに沿った横のずれが 1.2 × sin 2° ≈ 4.2 cm 出る。robot_yaw_offset_deg = 2 で消える
+    delta = math.radians(2.0)
+    p0t, p1t = (-0.6, 0.0, 0.0), (0.6, 0.0, 0.0)                    # 本当の機体の向きは 0（推定の床の座標とは Rinv だけ回っている）
+    def lateral(e, dlt):                                             # 5 フレームの平均（合成画像の雑音で 0.1° ほど揺れる）
+        m0 = np.mean([e(fake.frame((p0t[0], p0t[1], p0t[2] + dlt)))["pose"] for _ in range(5)], axis=0)
+        m1 = np.mean([e(fake.frame((p1t[0], p1t[1], p1t[2] + dlt)))["pose"] for _ in range(5)], axis=0)
+        d = np.array(m1[:2]) - np.array(m0[:2])
+        return float(-math.sin(m0[2]) * d[0] + math.cos(m0[2]) * d[1])
+    lay_off = {**lay, "robot_yaw_offset_deg": 2.0}
+    est_off = PoseEstimator({"K": K.tolist(), "dist": [0] * 5, "size": list(size)}, lay_off)
+    lat_ref = lateral(est, 0.0)                                      # まっすぐ貼った機体（推定そのものの向きの誤差の分だけ残る）
+    lat0, lat1 = lateral(est, delta), lateral(est_off, delta)
+    print(f"[selftest] 貼り付け 2°: まっすぐ貼った機体の横のずれ {lat_ref * 100:+.2f} cm、2° で補正なし {lat0 * 100:+.2f} cm"
+          f"（差 {(lat0 - lat_ref) * 100:+.2f}、見込み −4.19）→ 補正あり {lat1 * 100:+.2f} cm")
+    ok &= abs((lat0 - lat_ref) * 100 + 4.19) < 0.3 and abs(lat1 - lat_ref) < 0.003       # 0.3 cm = 1.2 m で 0.15°（画像から読む向きの揺れ）
+    # 定規のすき間からの角度: 台紙（一辺 60 mm）を δ 回したときのすき間を作図して戻す
+    for dd in (-3.0, 1.5):
+        r = math.radians(dd)
+        cs, sn = math.cos(r), math.sin(r)
+        corner = lambda u, v: (u * cs - v * sn, u * sn + v * cs)               # 台紙の座標（前 u、左 v）→ 機体の座標
+        fl, fr = corner(0.03, 0.025), corner(0.03, -0.025)                     # 前の辺の、間隔 50 mm の 2 点
+        lf, lr = corner(0.025, 0.03), corner(-0.025, 0.03)                     # 左の辺の、間隔 50 mm の 2 点
+        g_front = yaw_from_front_gaps((0.05 - fl[0]) * 1000, (0.05 - fr[0]) * 1000, 50.0)
+        g_left = yaw_from_left_gaps((0.05 - lf[1]) * 1000, (0.05 - lr[1]) * 1000, 50.0)
+        print(f"[selftest] すき間から求めた貼り付けの角度（真 {dd:+.1f}°）: 前の辺 {g_front:+.3f}°・左の辺 {g_left:+.3f}°")
+        ok &= abs(g_front - dd) < 0.01 and abs(g_left - dd) < 0.01
     area = visible_area(est)
     print(f"[selftest] 背中の高さで写る範囲（床の座標の 4 隅）: {area}")
     # 配置の推定の当てはめは高さ 1.62 m のマーカー 6 枚・15 フレーム。印刷の一辺が 1 % 違うと距離も 1 % 違う（定規で確かめる）
@@ -913,10 +986,19 @@ def main(argv=None) -> int:
                    "何回でも書ける。縮尺はこの値で決める（長い組を 2 つ、例えば下の左右と上の左右を測るのがよい）")
     s.add_argument("--check-corner", action="append", default=[], help="同じく \"ID,ID,距離m\"。黒い四角の、いちばん離れた角どうしを測った値（12/17 に本人が測った測り方）")
     s.add_argument("--no-tape-scale", action="store_true", help="メジャーの値は比べるだけにして、縮尺は印刷の大きさで決める")
+    s.add_argument("--marker-yaw-deg", type=float, default=0.0, help="背中のマーカーの貼り付けの角度 [deg]（左回りが正。marker-yaw で求める）")
+    s = sp.add_parser("marker-yaw", help="背中のマーカーの貼り付けの角度を、定規で測ったすき間から求める（12/21）")
+    s.add_argument("--front-left-mm", type=float, default=None, help="台紙の前の辺の左の端から、前にある基準の線までのすき間")
+    s.add_argument("--front-right-mm", type=float, default=None, help="同じく右の端")
+    s.add_argument("--left-front-mm", type=float, default=None, help="（前の辺で測れないとき）台紙の左の辺の前の端から、左にある基準の線までのすき間")
+    s.add_argument("--left-rear-mm", type=float, default=None, help="同じく後ろの端")
+    s.add_argument("--width-mm", type=float, required=True, help="すき間を測った 2 点の間隔（台紙の辺に沿って）")
+    s.add_argument("--layout", default=None, help="書き込む layout の JSON")
+    s.add_argument("--write", action="store_true")
     sp.add_parser("selftest")
     a = p.parse_args(argv)
     return {"check": cmd_check, "preview": cmd_preview, "calib": cmd_calib, "calib-refit": cmd_calib_refit, "layout": cmd_layout,
-            "selftest": cmd_selftest}[a.cmd](a)
+            "marker-yaw": cmd_marker_yaw, "selftest": cmd_selftest}[a.cmd](a)
 
 
 if __name__ == "__main__":
