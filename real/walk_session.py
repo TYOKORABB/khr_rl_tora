@@ -21,6 +21,8 @@
 安全:
   - 四脚の向きから 45° 以上傾いた状態が 0.3 s 続いたら（転倒）、すぐ全サーボ脱力して終える。
   - どれかの関節の指令と実測の差が 30° を 0.5 s 超えたら（引っかかり・負け）、全サーボ脱力して終える。
+  - 12/21: 直近 2 秒で目標が 4° 以上動いたのに実測が 1.5° 未満（腰と首のヨーは 1.0° 未満）の関節があるか、直近 2 秒の平均の
+    ずれが 10° を超えたら、全サーボ脱力して終える（real/track_watch.py。12/17 の左肘のように、ずれが小さいまま動かない関節）。
   - ESP32 からの受信が 0.3 s 途絶えたら脱力して終える。指令の列は合計 40 秒まで（go --long のときだけ 120 秒まで。2026-10-28、
     60 秒以上の連続歩行の試験のため）。--max-minutes で必ず終える。
   - 指令の列が終わったら 1 秒かけて初期姿勢に戻して保持する（stop で脱力）。
@@ -53,6 +55,7 @@ from khr_common.paths import REPO_ROOT
 from real.fw_check import RECV_PORT, SEND_PORT, Link, esp_ip_from_board_txt
 from real.pose_session import SLOTS as HOLD_SLOTS
 from real.pose_session import echo_rtt_ms, hold_packet, write_json
+from real.track_watch import TelWatch, TrackWatch
 
 RUN_DIR = REPO_ROOT / "real" / "data" / "raw" / "walk_session"
 LOG_ROOT = REPO_ROOT / "logs"
@@ -209,6 +212,11 @@ def parse_schedule(text: str, max_s: float = MAX_SCHEDULE_S) -> list[tuple[np.nd
 
 
 # ---- serve ---------------------------------------------------------------------------------------
+def go_summary(watch, tel, extra: dict) -> dict:
+    """go ごとの機体の点検の要約（12/21）: 初期姿勢のずれ、関節の追従（track）、肩と肘の電流・温度（tel）。"""
+    return {"go_check": {**extra, "track": None if watch is None else watch.summary(), "tel": tel.summary()}}
+
+
 def cmd_serve(a) -> int:
     esp_ip = a.esp_ip or esp_ip_from_board_txt()
     if not esp_ip:
@@ -256,6 +264,9 @@ def cmd_serve(a) -> int:
     target = None
     state = {"phase": "starting"}
     stats = {"limit_clamp_steps": 0, "max_err_deg": 0.0, "max_tilt_deg": 0.0, "policy_steps": 0}
+    watch = TrackWatch(names) if not getattr(a, "no_track_watch", False) else None   # 12/21: 追従しない関節の見張り
+    tel = TelWatch()                                                  # 12/21: 肩と肘のピッチの電流・温度（khr-getup.5）
+    go_extra = {}                                                     # go ごとの見張りの要約（done と止まったときの状態に書く）
 
     def send(tgt_rad):
         nonlocal seq, echo
@@ -351,6 +362,11 @@ def cmd_serve(a) -> int:
                     sched = None if live else parse_schedule(req["schedule"], max_go_s)
                     ob.reset(q)
                     t_go = now
+                    if watch is not None:
+                        watch.reset(now)
+                    tel.reset()
+                    go_extra = {"stance_err_deg": stats.get("stance_err_deg"), "stance_err_joint": stats.get("stance_err_joint"),
+                                "stance_err_top": stats.get("stance_err_top")}
                     last_k = None
                     state.update(phase="walking", schedule="live" if live else req["schedule"], go_id=req["id"])
                     print(f"[info] 歩行開始: {'外からの指令' if live else req['schedule']}", flush=True)
@@ -358,7 +374,8 @@ def cmd_serve(a) -> int:
                 if state["phase"] != "walking":                        # 動かない関節があれば、通電し続けずに脱力する
                     e = np.degrees(np.abs(q - target))
                     k_e = int(e.argmax())
-                    stats.update(stance_err_deg=round(float(e[k_e]), 1), stance_err_joint=names[k_e])
+                    stats.update(stance_err_deg=round(float(e[k_e]), 1), stance_err_joint=names[k_e],
+                                 stance_err_top=[[names[j], round(float(e[j]), 1)] for j in np.argsort(-e)[:3]])
                     err_since = (err_since or now) if e[k_e] > STANCE_ERR_DEG else None
                     if err_since and now - err_since > STANCE_ERR_HOLD_S:
                         reason = f"初期姿勢で {names[k_e]} が動かない（目標とのずれ {e[k_e]:.0f}° が {STANCE_ERR_HOLD_S} s 続いた）"
@@ -407,7 +424,7 @@ def cmd_serve(a) -> int:
                     print(f"[info] {end_reason}ので初期姿勢へ戻す", flush=True)
                     go_marks.append({"id": state["go_id"], "t_go_mono": t_go, "t_end_mono": now, "reason": end_reason})
                     write_json(RUN_DIR / f"done_{state['go_id']}.json", {"ok": True, "reason": end_reason, "t_go_mono": t_go,
-                                                                         "t_end_mono": now, **stats})
+                                                                         "t_end_mono": now, **stats, **go_summary(watch, tel, go_extra)})
                     send(target)
                     nxt = tick(nxt)
                     continue
@@ -423,7 +440,12 @@ def cmd_serve(a) -> int:
                     stats["policy_steps"] += 1
                     log.append(np.concatenate([[now - t_go], q, target, w, down, cmd, act, [ob.heading, tilt]]))
                     log_t.append(now)
+                    why = None if watch is None else watch.push(now, q, target)
+                    if why:
+                        reason = why
+                        break
                 send(target)
+                tel.push(m)
                 # 安全: 転倒・関節の引っかかり
                 err = np.degrees(np.abs(q - target))
                 stats["max_err_deg"] = max(stats["max_err_deg"], float(err.max()))
@@ -489,7 +511,10 @@ def cmd_serve(a) -> int:
         out = SUMMARY_ROOT / f"{dt.date.today():%Y%m%d}_walk" / f"walk_{stamp}.json"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(summary, ensure_ascii=False, indent=1) + "\n")
+        was_walking = state.get("phase") == "walking"
         state["phase"] = "stopped"
+        if was_walking:
+            state.update(go_summary(watch, tel, go_extra))
         status(reason=reason, summary=str(out.relative_to(REPO_ROOT)) if out.is_relative_to(REPO_ROOT) else str(out))
     return 0
 
@@ -762,6 +787,11 @@ def cmd_selftest(a) -> int:
             d4 = wait_done(rid, 5.0)
             check("中止で終わる", d4.get("reason") == "中止が指示された", d4.get("reason"))
             check("中止のあと初期姿勢で保持（脱力しない）", wait_phase("stance", 3.0))
+            gc = d4.get("go_check") or {}
+            check("go ごとの点検の要約を残す", "track" in gc and "stance_err_deg" in gc and gc["track"].get("n_checks", -1) >= 0,
+                  str({k: gc.get(k) for k in ("stance_err_deg", "stance_err_joint")}))
+            d1c = (d1.get("go_check") or {}).get("track") or {}
+            check("正常な go では見張りが止めない", d1c.get("fired") is None)
         finally:
             (RUN_DIR / "stop").touch()
             th.join(10.0)
@@ -797,6 +827,32 @@ def cmd_selftest(a) -> int:
         fake.stop()
         st = json.loads((RUN_DIR / "server.json").read_text())
         check("動かない関節があれば脱力して終える", not th.is_alive() and "l_hip_pitch が動かない" in str(st.get("reason")), st.get("reason"))
+        # 6) 歩行の途中で動かなくなる関節（12/17 の左肘のピッチ）: ずれは小さいままでも、見張りが数秒で止めて脱力する。
+        #    偽の機体は床に触れないので肘の目標が 3° ほどしか動かない。よく動く左膝で確かめる（実機の肘は記録で確かめた）
+        (RUN_DIR / "stop").unlink(missing_ok=True)
+        (RUN_DIR / "server.json").unlink(missing_ok=True)                 # 前の回の「stopped」を読まないように
+        fake = sr.FakeServoEsp(pc_port, esp_port)
+        fake.grav = tuple(int(v) for v in np.round(-R.T @ NOMINAL_DOWN * 981))
+        fake.start()
+        th = threading.Thread(target=cmd_serve, args=(ns,), daemon=True)
+        th.start()
+        try:
+            check("（6）初期姿勢で保持", wait_phase("stance", 30.0))
+            fake.dead_slots = (JOINT2MERIDIM["l_knee_pitch"] - 1,)
+            rid = request_go("0:8")
+            t0 = time.monotonic()
+            d6 = wait_done(rid, 12.0)
+            t6 = time.monotonic() - t0
+        finally:
+            (RUN_DIR / "stop").touch()
+            th.join(10.0)
+            fake.stop()
+        st = json.loads((RUN_DIR / "server.json").read_text())
+        check("歩行中に動かなくなった関節で止まって脱力する", not th.is_alive() and "l_knee_pitch が目標に追従しない" in str(st.get("reason"))
+              and t6 < 4.0, f"{t6:.1f} s: {st.get('reason')}")
+        tr6 = ((st.get("go_check") or {}).get("track") or {})
+        check("止まったときの状態に見張りの要約がある", tr6.get("fired") is not None and "l_knee_pitch" in (tr6.get("ratio_min") or {}),
+              str((tr6.get("worst") or {})))
     RUN_DIR, SUMMARY_ROOT = keep
     print(f"walk_session selftest: {'OK' if ok_all else 'NG'}")
     return 0 if ok_all else 1
@@ -814,6 +870,7 @@ def main(argv=None) -> int:
     s.add_argument("--wait-file", default=None, help="方策を読み込んだあと、このファイルができるまで待ってから始める（受信のポートも開かない）")
     s.add_argument("--limp-s", type=float, default=1.0, help="始めの脱力パケットの秒数（0.5〜1.0）")
     s.add_argument("--auto-go", default=None, help="初期姿勢に着いたらすぐ始める指令の列（go と同じ書き方、1 回だけ）")
+    s.add_argument("--no-track-watch", action="store_true", help="追従しない関節の見張り（12/21）を切る。原因を調べるときだけ")
     s.add_argument("--recv-port", type=int, default=RECV_PORT, help=argparse.SUPPRESS)
     s.add_argument("--send-port", type=int, default=SEND_PORT, help=argparse.SUPPRESS)
     s = sub.add_parser("go")
