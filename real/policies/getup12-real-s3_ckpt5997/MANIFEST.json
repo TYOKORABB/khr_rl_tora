@@ -1,0 +1,33 @@
+{
+ "exp": "getup12-real-s3",
+ "ckpt": 5997,
+ "version": "getup-v12（getup/train_getup11.py の getup-v12 の設定、URDF khr3hv_symhip_getup.urdf、初期状態の集め getup/data/banks/bank_v2.pt）",
+ "files": {
+  "model_5997.pt": {
+   "sha256": "439028f7e7d053b3660da54604f71755eb7abbd83588cc12f73078d0f8b093a7",
+   "bytes": 2475637
+  },
+  "cfgs.pkl": {
+   "sha256": "f9140d6fb8072946f7eedb8bd29d78e16917a614bdb1468fc734f0a3243616d8",
+   "bytes": 3617
+  }
+ },
+ "source": "logs/getup12-real-s3/（作業 PC）。学習 2026-11-09 22:53〜23:30、シード 3、学習時の git 29d8b3c（run_info.json の git_dirty は true、code_state では khr_rl_tora は変更なし・未追跡のコード 5 個）",
+ "deployed": [
+  {
+   "date": "2026-11-10",
+   "tool": "python -m real.getup_session（--seconds 8 --gap 0.08 --e-sat-deg 7、仰向けなどは --freeze 5）",
+   "firmware": "khr-getup.5（11/10 に書き直し）",
+   "record": "experiments/real/20261110_getup_r2/"
+  },
+  {
+   "date": "2026-11-13",
+   "tool": "python -m real.getup_session（--seconds 8 --gap 0.08 --e-sat-deg 7 --freeze 5）",
+   "record": "experiments/real/20261113_getup_r2/"
+  }
+ ],
+ "genesis": "TYOKORABB/Genesis khr-v0.4.6（04cf3b44）",
+ "num_obs": 184,
+ "num_actions": 22,
+ "frozen": "2026-12-25、Claude（本人の決定 12/25: 卒論の A4 の測り直しの前に凍結する）。logs/ のファイルと SHA-256 が一致することを確かめた"
+}
