@@ -209,5 +209,37 @@ def main(keep: Path | None = None) -> int:
     y3 = read_yaml(tmp / "s3" / "session.yaml")
     check(f"live で 1 回（前進）を測れる: {y3.get('n_runs')} 回、カメラの設定の記録 {y3.get('camera_settings')}",
           rc == 0 and y3.get("n_runs") == 1 and y3.get("camera_settings") == {"fake": 1})
+    print("[11] 縮尺の確かめ（床に置いた校正の板）", flush=True)
+    from labmeasure import scalecheck as scc
+    from labmeasure.core import apply_tape_scale
+    rng = np.random.default_rng(3)
+    spots = [((0.0, 0.0), 10.0), ((-0.6, 0.35), -25.0), ((0.6, -0.35), 40.0)]
+    bh, ps = 0.0335, 0.953   # 厚い台紙に貼り、印刷が 95.3 % に縮んだ板
+
+    def board_frames(n_per=8):
+        k = 0
+        for (cxy, yaw) in spots:
+            for _ in range(n_per):
+                img = scc.render_board(K, R, t, size, cxy, yaw, bh, ps)
+                img = np.clip(img.astype(float) + rng.normal(0, 2.0, img.shape), 0, 255).astype(np.uint8)
+                yield k / 25.0, img
+                k += 1
+            for _ in range(2):   # 置き直しの間（板が写らない）
+                yield k / 25.0, np.full(size[::-1], 170, np.uint8)
+                k += 1
+    e_lay = 100 * (lay["camera"]["height_m"] / H_true - 1)   # [2] で推定した配置そのものの縮尺のずれ（合成なので真の値が分かる）
+    r0 = scc.analyze(board_frames(), calib, lay, bh, ps)
+    check(f"推定した配置で縮尺の誤差 {r0.get('scale_err_pct_mean')} %（配置の実際のずれ {e_lay:+.3f} %、区間 {len(r0['places'])}、"
+          f"残り {[p['res_mm'] for p in r0['places']]} mm）",
+          len(r0["places"]) == 3 and abs(r0["scale_err_pct_mean"] - e_lay) < 0.1 and max(p["res_mm"] for p in r0["places"]) < 1.5)
+    import copy
+    lay2 = apply_tape_scale(copy.deepcopy(lay), [(10, 11, float(np.linalg.norm(np.array(lay["floor"]["10"][:2]) - np.array(lay["floor"]["11"][:2]))) * 1.02)])
+    r2 = scc.analyze(board_frames(), calib, lay2, bh, ps)
+    e2 = 100 * (1.02 * (1 + e_lay / 100) - 1)
+    check(f"配置を 2 % 大きくすると縮尺の誤差 {r2.get('scale_err_pct_mean')} %（見込み {e2:+.2f}）、直す倍率 {r2.get('layout_factor')}",
+          abs(r2["scale_err_pct_mean"] - e2) < 0.15)
+    r3 = scc.analyze(board_frames(), calib, lay, 0.0, ps)
+    e3 = 100 * ((1 + e_lay / 100) * H_true / (H_true - bh) - 1)
+    check(f"板の厚み 33.5 mm を忘れると {r3.get('scale_err_pct_mean')} %（見込み {e3:+.2f}）", abs(r3["scale_err_pct_mean"] - e3) < 0.15)
     print(f"labmeasure selftest: {'OK' if OK else 'NG'}（合成のセッション {tmp}）")
     return 0 if OK else 1

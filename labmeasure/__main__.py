@@ -9,6 +9,7 @@
   video   動画 --calib C --layout L --profile P --robot 名前 [--marks marks.csv]             録画から測る
   report  セッション                   表と図を作り直す
   validate セッション --points "0,0,0;50,0,0;100,0,0" --repeats 10   既知の点へ置いた記録から精度
+  scalecheck 板の動画 --calib C --layout L [--board-h 0.0] [--print-scale 1.0]   床に置いた校正の板で縮尺を確かめる（メジャーなし）
   history add 機体 セッション / history show 機体                     機体の状態の履歴
   footprint 動画 --calib C --layout L --profile khr3hv_biped          二足の足跡（試作）
   selftest                            合成画像で全部を通す（カメラも機体も要らない）
@@ -192,6 +193,16 @@ def cmd_validate(a) -> int:
     return 0
 
 
+def cmd_scalecheck(a) -> int:
+    from labmeasure.scalecheck import run
+    res, text = run(Path(a.video), Path(a.calib), Path(a.layout), a.board_h, a.print_scale, a.every)
+    print(text)
+    if a.out:
+        Path(a.out).write_text(json.dumps(res, ensure_ascii=False, indent=1))
+        print(f"[ok  ] {a.out}")
+    return 0 if res["places"] else 1
+
+
 def cmd_history(a) -> int:
     from labmeasure import history as hi
     from labmeasure.session import DATA_ROOT
@@ -290,6 +301,14 @@ def main(argv=None) -> int:
     s.add_argument("session")
     s.add_argument("--points", required=True, help="印の座標 \"x cm,y cm,向き deg;...\"（置いた順）")
     s.add_argument("--repeats", type=int, required=True)
+    s = sp.add_parser("scalecheck")
+    s.add_argument("video")
+    s.add_argument("--calib", required=True)
+    s.add_argument("--layout", required=True)
+    s.add_argument("--board-h", type=float, default=0.0, help="板の上の面の床からの高さ [m]（台紙の厚み）")
+    s.add_argument("--print-scale", type=float, default=1.0, help="印刷の縮み（実物 ÷ PDF）。床のマーカーと同じ印刷機ならその縮み")
+    s.add_argument("--every", type=int, default=2, help="このフレームごとに 1 枚使う")
+    s.add_argument("--out", default=None, help="結果の JSON")
     s = sp.add_parser("history")
     s.add_argument("action", choices=["add", "show"])
     s.add_argument("robot")
@@ -301,7 +320,7 @@ def main(argv=None) -> int:
     if a.cmd == "history" and a.action == "add" and not a.session:
         p.error("history add には セッション が要る")
     return {"profiles": cmd_profiles, "print": cmd_print, "calib": cmd_calib, "layout": cmd_layout, "marker-yaw": cmd_marker_yaw, "live": cmd_live,
-            "video": cmd_video, "report": cmd_report, "validate": cmd_validate, "history": cmd_history, "footprint": cmd_footprint,
+            "video": cmd_video, "report": cmd_report, "validate": cmd_validate, "history": cmd_history, "footprint": cmd_footprint, "scalecheck": cmd_scalecheck,
             "selftest": cmd_selftest}[a.cmd](a)
 
 
