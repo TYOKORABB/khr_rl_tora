@@ -1,34 +1,34 @@
 {
   "r_mount": [
     [
-      0.996674,
-      -0.080505,
-      -0.012641
+      0.999657,
+      -0.019218,
+      0.017788
     ],
     [
-      0.080799,
-      0.996423,
-      0.024733
+      0.018983,
+      0.999732,
+      0.013285
     ],
     [
-      0.010605,
-      -0.025673,
-      0.999614
+      -0.018039,
+      -0.012942,
+      0.999754
     ]
   ],
   "residual_deg": {
-    "upright": 1.94,
-    "head_down": 2.55,
-    "prone": 2.94,
-    "supine": 1.39,
-    "left_down": 1.18,
-    "right_down": 2.56
+    "upright": 1.1,
+    "prone": 1.1,
+    "supine": 1.8,
+    "left_down": 2.43,
+    "right_down": 1.06,
+    "head_down": 1.5
   },
-  "worst_deg": 2.94,
+  "worst_deg": 2.43,
   "tol_deg": 3.0,
   "pass": true,
   "sign_flipped": false,
-  "residual_other_sign_deg": 85.33,
+  "residual_other_sign_deg": 102.12,
   "poses": [
     "head_down",
     "left_down",
@@ -37,5 +37,5 @@
     "supine",
     "upright"
   ],
-  "time": "2026-10-13T19:25:07"
+  "time": "2026-12-23T23:27:56"
 }

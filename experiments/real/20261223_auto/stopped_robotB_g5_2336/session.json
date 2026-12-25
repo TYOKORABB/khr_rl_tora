@@ -1,0 +1,122 @@
+{
+ "started": "2026-12-23T23:36:06",
+ "args": {
+  "cmd": "run",
+  "calib": "real/calib/overhead_cam.json",
+  "layout": "experiments/real/20261223_auto/layout.json",
+  "marker_yaw_deg": 0.0,
+  "dev": "/dev/video0",
+  "fps": 30,
+  "out": null,
+  "exp": "khr-quadruped31-s2",
+  "ckpt": 3999,
+  "rounds": 5,
+  "flip_rounds": [
+   2,
+   4
+  ],
+  "robot": "B",
+  "dirs": [
+   "forward",
+   "backward",
+   "left",
+   "right",
+   "turn_left",
+   "turn_right"
+  ],
+  "rest_s": 60.0,
+  "rest_limp": false,
+  "min_valid": 3,
+  "max_attempts": 8,
+  "final_tol_mm": 50.0,
+  "final_tol_deg": 5.0,
+  "reposition_rounds": 3,
+  "return_timeout_s": 40.0,
+  "area_margin_m": 0.15,
+  "edge_margin_m": 0.1,
+  "max_minutes": 120.0,
+  "quiet": false
+ },
+ "rect_inner_m": [
+  -1.577,
+  1.638,
+  -0.779,
+  0.702
+ ],
+ "edge_margin_px": 54.7,
+ "raw_dir": "/home/tora/gsw4/khr_rl_tora/real/data/raw/auto_measure/20261223_233558",
+ "ctrl": {
+  "k_lin": 1.0,
+  "k_yaw": 1.5,
+  "v_min": 0.06,
+  "w_min": 0.15,
+  "tol_pos": 0.03,
+  "tol_yaw_deg": 3.0,
+  "hyst": 1.5,
+  "hold_s": 0.5,
+  "turn_first_deg": 30.0,
+  "turn_first_scale": 0.3,
+  "filt_s": 0.3,
+  "lost_s": 0.5,
+  "timeout_s": 40.0
+ },
+ "dirs": {
+  "forward": [
+   "0:2,0.3:7,0:2",
+   0.0,
+   [
+    1.2,
+    -0.4
+   ],
+   "前進"
+  ],
+  "backward": [
+   "0:2,-0.3:7,0:2",
+   0.0,
+   [
+    -1.0,
+    -0.5
+   ],
+   "後退"
+  ],
+  "left": [
+   "0:2,0/0.15:8,0:2",
+   90.0,
+   [
+    0.24,
+    0.94
+   ],
+   "左"
+  ],
+  "right": [
+   "0:2,0/-0.15:8,0:2",
+   90.0,
+   [
+    0.24,
+    -0.94
+   ],
+   "右"
+  ],
+  "turn_left": [
+   "0:2,0/0/0.5:6,0:2",
+   0.0,
+   [
+    0.0,
+    0.0
+   ],
+   "左旋回"
+  ],
+  "turn_right": [
+   "0:2,0/0/-0.5:6,0:2",
+   0.0,
+   [
+    0.0,
+    0.0
+   ],
+   "右旋回"
+  ]
+ },
+ "ended": "2026-12-23T23:36:11",
+ "n_records": 1,
+ "stop_reason": "機体の異常: l_elbow_pitch が目標から平均 10.8° ずれている（直近 2 秒、go から 4.00 秒）"
+}

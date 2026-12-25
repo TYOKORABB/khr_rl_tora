@@ -1,0 +1,28 @@
+{
+  "servo": "R0",
+  "amp_deg": 25.0,
+  "ramp_s": 2.0,
+  "esp_ip": "192.168.11.7",
+  "aborted": null,
+  "theta0_deg": 3.33,
+  "max_track_err_deg": 1.4810188956606751,
+  "lag_ms": 74,
+  "rms_after_lag_deg": 0.5387195107950201,
+  "measured_range_deg": [
+    -20.23,
+    28.0
+  ],
+  "powered_frames": 1050,
+  "after_limp_range_deg": [
+    3.03,
+    3.33
+  ],
+  "echo_rtt_ms": {
+    "p50": 20.567980594933033,
+    "p90": 26.591123081743717,
+    "max": 52.85213887691498
+  },
+  "rx_packets": 1272,
+  "tx_packets": 1250,
+  "raw": "real/data/raw/servo_jog_20261223_225346.npz"
+}

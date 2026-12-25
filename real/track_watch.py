@@ -23,9 +23,9 @@ from real.servo_tel import TEL_NAMES, cur_amp, decode, tmp_deg
 
 WINDOW_S = 2.0
 CHECK_EVERY_S = 0.25
-MIN_TARGET_DEG = 4.0
+MIN_TARGET_DEG = 5.0   # 12/23 23:57 に左股のヨーが目標 4.0°・実測 1.3° の境目で止まったので本人の決定で 4.0 → 5.0
 STUCK_DEG = 1.5
-STUCK_DEG_BY_JOINT = {"c_chest_yaw": 1.0, "c_head_yaw": 1.0}   # 腰のヨーは機体 B で正常でも 1.25° まで小さくなる
+STUCK_DEG_BY_JOINT = {"c_chest_yaw": 0.0, "c_head_yaw": 1.0}   # 腰のヨーは機体 B で正常でも 1.25° まで小さくなる。12/23 23:43 に 1.0° で止まったので本人の決定で 0.5° に。12/24 00:01 に実測 0.0° で止まったので本人の決定で 0.0（腰のヨーは「動かない」の判定から外す。平均のずれの見張りは残す）
 ERR_DEG = 10.0
 MIN_FILL = 0.6          # 窓の中に方策の周期（50 Hz）の 6 割以上の行があるときだけ調べる
 

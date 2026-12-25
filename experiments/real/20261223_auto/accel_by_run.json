@@ -1,0 +1,290 @@
+[
+ {
+  "session": "20261223_auto",
+  "k": 1,
+  "name": "前進",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.516351541493395,
+  "grav_left_down_deg": -1.151801383528504
+ },
+ {
+  "session": "20261223_auto",
+  "k": 2,
+  "name": "後退",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.333522478194995,
+  "grav_left_down_deg": -0.9656920895292784
+ },
+ {
+  "session": "20261223_auto",
+  "k": 3,
+  "name": "左",
+  "share_3": 0.0,
+  "grav_head_up_deg": 4.706278502736587,
+  "grav_left_down_deg": 0.09927164870418982
+ },
+ {
+  "session": "20261223_auto",
+  "k": 4,
+  "name": "右",
+  "share_3": 0.0,
+  "grav_head_up_deg": 4.7551495527581835,
+  "grav_left_down_deg": -0.4222949075192861
+ },
+ {
+  "session": "20261223_auto",
+  "k": 5,
+  "name": "左旋回",
+  "share_3": 0.0,
+  "grav_head_up_deg": 4.287470804976712,
+  "grav_left_down_deg": -1.015769034426934
+ },
+ {
+  "session": "20261223_auto",
+  "k": 6,
+  "name": "右旋回",
+  "share_3": 0.0,
+  "grav_head_up_deg": 3.4651054308393627,
+  "grav_left_down_deg": -0.8761434095388229
+ },
+ {
+  "session": "20261223_auto",
+  "k": 8,
+  "name": "後退",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.109158696133916,
+  "grav_left_down_deg": -0.5563478877377263
+ },
+ {
+  "session": "20261223_auto",
+  "k": 9,
+  "name": "左",
+  "share_3": 0.0,
+  "grav_head_up_deg": 3.996672316355707,
+  "grav_left_down_deg": -0.5923833606551347
+ },
+ {
+  "session": "20261223_auto",
+  "k": 10,
+  "name": "右",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.164757223901244,
+  "grav_left_down_deg": -0.6693068519660144
+ },
+ {
+  "session": "20261223_auto",
+  "k": 11,
+  "name": "左旋回",
+  "share_3": 0.0,
+  "grav_head_up_deg": 3.809465921389965,
+  "grav_left_down_deg": -1.177132786942733
+ },
+ {
+  "session": "20261223_auto",
+  "k": 12,
+  "name": "右旋回",
+  "share_3": 0.0,
+  "grav_head_up_deg": 3.523397026156584,
+  "grav_left_down_deg": -0.8132080240001861
+ },
+ {
+  "session": "20261223_auto",
+  "k": 13,
+  "name": "前進",
+  "share_3": 0.0,
+  "grav_head_up_deg": 4.456065016162503,
+  "grav_left_down_deg": -1.0095508207655617
+ },
+ {
+  "session": "20261223_auto",
+  "k": 14,
+  "name": "後退",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.755330333463662,
+  "grav_left_down_deg": -0.20695690583635665
+ },
+ {
+  "session": "20261223_auto",
+  "k": 15,
+  "name": "左",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.057657134474991,
+  "grav_left_down_deg": 0.20938417118664843
+ },
+ {
+  "session": "20261223_auto",
+  "k": 16,
+  "name": "右",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.165191002987137,
+  "grav_left_down_deg": -0.613628273791188
+ },
+ {
+  "session": "part2",
+  "k": 1,
+  "name": "前進",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.335511930798633,
+  "grav_left_down_deg": -0.9049459030785775
+ },
+ {
+  "session": "part2",
+  "k": 2,
+  "name": "後退",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.5126899096686826,
+  "grav_left_down_deg": -0.732008590573312
+ },
+ {
+  "session": "part2",
+  "k": 3,
+  "name": "左",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.052411993224945,
+  "grav_left_down_deg": -0.0774157202371957
+ },
+ {
+  "session": "part3",
+  "k": 1,
+  "name": "前進",
+  "share_3": 0.0,
+  "grav_head_up_deg": 4.284216051087133,
+  "grav_left_down_deg": -0.7591004503350806
+ },
+ {
+  "session": "part3",
+  "k": 2,
+  "name": "後退",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.105743529433441,
+  "grav_left_down_deg": -0.8423385310227384
+ },
+ {
+  "session": "part3",
+  "k": 3,
+  "name": "左",
+  "share_3": 0.0,
+  "grav_head_up_deg": 4.587074709383128,
+  "grav_left_down_deg": 0.043765461296138085
+ },
+ {
+  "session": "part3",
+  "k": 4,
+  "name": "右",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.343273707694363,
+  "grav_left_down_deg": -0.3166026150281231
+ },
+ {
+  "session": "part3",
+  "k": 5,
+  "name": "左旋回",
+  "share_3": 0.0,
+  "grav_head_up_deg": 4.453661294271418,
+  "grav_left_down_deg": -1.1925861242509956
+ },
+ {
+  "session": "part3",
+  "k": 6,
+  "name": "右旋回",
+  "share_3": 0.0,
+  "grav_head_up_deg": 4.694017737711086,
+  "grav_left_down_deg": -0.9005059168459297
+ },
+ {
+  "session": "part3",
+  "k": 7,
+  "name": "前進",
+  "share_3": 0.0,
+  "grav_head_up_deg": 4.33614085493172,
+  "grav_left_down_deg": -1.248244597184653
+ },
+ {
+  "session": "part3",
+  "k": 8,
+  "name": "後退",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.276043440776372,
+  "grav_left_down_deg": -0.8998168381348405
+ },
+ {
+  "session": "part3",
+  "k": 9,
+  "name": "左",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.649226664800545,
+  "grav_left_down_deg": 0.4396855191107431
+ },
+ {
+  "session": "part3",
+  "k": 10,
+  "name": "右",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.5138200175305485,
+  "grav_left_down_deg": -0.7906977042057919
+ },
+ {
+  "session": "part3",
+  "k": 11,
+  "name": "左旋回",
+  "share_3": 0.0,
+  "grav_head_up_deg": 4.750607495637536,
+  "grav_left_down_deg": -1.1271341744165928
+ },
+ {
+  "session": "part3",
+  "k": 12,
+  "name": "右旋回",
+  "share_3": 0.0,
+  "grav_head_up_deg": 4.691575012445445,
+  "grav_left_down_deg": -0.7146371144959286
+ },
+ {
+  "session": "part3",
+  "k": 13,
+  "name": "前進",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.518052475966161,
+  "grav_left_down_deg": -0.6193132157468882
+ },
+ {
+  "session": "part3",
+  "k": 14,
+  "name": "後退",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.113428359950751,
+  "grav_left_down_deg": -0.25702910569245885
+ },
+ {
+  "session": "part3",
+  "k": 15,
+  "name": "左",
+  "share_3": 0.0,
+  "grav_head_up_deg": 4.471215847304854,
+  "grav_left_down_deg": -0.06300055218411342
+ },
+ {
+  "session": "part3",
+  "k": 16,
+  "name": "右",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.1072501682331675,
+  "grav_left_down_deg": -0.5435774219460905
+ },
+ {
+  "session": "part3",
+  "k": 17,
+  "name": "左旋回",
+  "share_3": 0.0,
+  "grav_head_up_deg": 4.872076393741864,
+  "grav_left_down_deg": -0.7240238481937726
+ },
+ {
+  "session": "part3",
+  "k": 18,
+  "name": "右旋回",
+  "share_3": 0.0,
+  "grav_head_up_deg": 5.164911084729499,
+  "grav_left_down_deg": -0.720306584797857
+ }
+]

@@ -1,0 +1,36 @@
+{
+ "exp": "khr-quadruped31-s2",
+ "ckpt": 3999,
+ "reason": "c_chest_yaw が目標に追従しない（直近 2 秒で目標は 6.6° 動いたが実測は 0.0°、go から 8.25 秒）",
+ "schedule": "live",
+ "n_go": 9,
+ "limit_clamp_steps": 730,
+ "max_err_deg": 9.67184224389729,
+ "max_tilt_deg": 16.66929187867865,
+ "policy_steps": 4420,
+ "stance_err_deg": 2.4,
+ "stance_err_joint": "r_knee_pitch",
+ "stance_err_top": [
+  [
+   "r_knee_pitch",
+   2.4
+  ],
+  [
+   "r_ankle_roll",
+   1.5
+  ],
+  [
+   "r_shoulder_pitch",
+   1.4
+  ]
+ ],
+ "echo_rtt_ms": {
+  "p50": 15.9,
+  "p99": 38.4
+ },
+ "raw": "real/data/raw/walk_20261224_000125.npz",
+ "time": "2026-12-24T00:01:25",
+ "walk_seconds": 8.25,
+ "mean_abs_action": 1.246,
+ "mean_tilt_deg": 10.4
+}

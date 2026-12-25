@@ -1,0 +1,93 @@
+{
+ "npz": "real/data/raw/walk_20261223_224005.npz",
+ "exp": "khr-quadruped31-s2",
+ "runs": [
+  {
+   "index": 1,
+   "seconds": 11.01,
+   "segments": [
+    {
+     "cmd": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "seconds": 2.0,
+     "yaw_rate_mean_dps": 4.89,
+     "yaw_total_deg": 7.3,
+     "roll_mean_deg": -0.06,
+     "roll_sd_deg": 0.68,
+     "pitch_mean_deg": -13.15,
+     "pitch_sd_deg": 0.44,
+     "tilt_max_deg": 14.2,
+     "joint_err_mean_deg": 1.25,
+     "joint_err_p95_deg": 3.96,
+     "joint_err_max_deg": 8.0,
+     "joint_err_worst": "r_knee_pitch",
+     "gait_freq_hz": 2.0,
+     "at_limit_pct": 0.0,
+     "at_limit_joints": {},
+     "abs_action_mean": 0.718
+    },
+    {
+     "cmd": [
+      0.3,
+      0.0,
+      0.0
+     ],
+     "seconds": 7.0,
+     "yaw_rate_mean_dps": -2.2,
+     "yaw_total_deg": -14.3,
+     "roll_mean_deg": 0.51,
+     "roll_sd_deg": 1.3,
+     "pitch_mean_deg": -21.6,
+     "pitch_sd_deg": 2.73,
+     "tilt_max_deg": 24.6,
+     "joint_err_mean_deg": 2.23,
+     "joint_err_p95_deg": 5.78,
+     "joint_err_max_deg": 12.5,
+     "joint_err_worst": "l_knee_pitch",
+     "gait_freq_hz": 0.15,
+     "at_limit_pct": 16.9,
+     "at_limit_joints": {
+      "l_elbow_pitch": 11.7,
+      "l_hip_pitch": 12.3
+     },
+     "abs_action_mean": 1.665
+    },
+    {
+     "cmd": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "seconds": 2.0,
+     "yaw_rate_mean_dps": 2.54,
+     "yaw_total_deg": 3.8,
+     "roll_mean_deg": -1.13,
+     "roll_sd_deg": 0.39,
+     "pitch_mean_deg": -22.15,
+     "pitch_sd_deg": 0.54,
+     "tilt_max_deg": 23.3,
+     "joint_err_mean_deg": 1.28,
+     "joint_err_p95_deg": 4.65,
+     "joint_err_max_deg": 8.4,
+     "joint_err_worst": "r_knee_pitch",
+     "gait_freq_hz": 2.0,
+     "at_limit_pct": 53.3,
+     "at_limit_joints": {
+      "l_hip_pitch": 53.3
+     },
+     "abs_action_mean": 1.658
+    }
+   ]
+  }
+ ],
+ "policy_period_ms": {
+  "p50": 20.0,
+  "p99": 20.79,
+  "max": 21.14
+ },
+ "servo_error_frames": 0,
+ "rx_packets": 74949
+}

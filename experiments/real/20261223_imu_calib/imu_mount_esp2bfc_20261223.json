@@ -1,0 +1,41 @@
+{
+  "r_mount": [
+    [
+      0.996273,
+      -0.085331,
+      0.012627
+    ],
+    [
+      0.085185,
+      0.996297,
+      0.011674
+    ],
+    [
+      -0.013576,
+      -0.010554,
+      0.999852
+    ]
+  ],
+  "residual_deg": {
+    "upright": 1.7,
+    "prone": 0.03,
+    "supine": 1.68,
+    "left_down": 2.59,
+    "right_down": 0.93,
+    "head_down": 1.34
+  },
+  "worst_deg": 2.59,
+  "tol_deg": 3.0,
+  "pass": true,
+  "sign_flipped": false,
+  "residual_other_sign_deg": 90.01,
+  "poses": [
+    "head_down",
+    "left_down",
+    "prone",
+    "right_down",
+    "supine",
+    "upright"
+  ],
+  "time": "2026-12-23T22:20:20"
+}

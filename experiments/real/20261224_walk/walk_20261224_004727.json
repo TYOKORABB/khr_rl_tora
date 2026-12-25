@@ -1,0 +1,36 @@
+{
+ "exp": "khr-quadruped31-s2",
+ "ckpt": 3999,
+ "reason": "stop が指示された",
+ "schedule": "live",
+ "n_go": 7,
+ "limit_clamp_steps": 194,
+ "max_err_deg": 10.512729964825114,
+ "max_tilt_deg": 15.044739352266442,
+ "policy_steps": 1194,
+ "stance_err_deg": 3.5,
+ "stance_err_joint": "r_hip_yaw",
+ "stance_err_top": [
+  [
+   "r_hip_yaw",
+   3.5
+  ],
+  [
+   "r_knee_pitch",
+   2.1
+  ],
+  [
+   "c_chest_yaw",
+   0.6
+  ]
+ ],
+ "echo_rtt_ms": {
+  "p50": 20.4,
+  "p99": 40.9
+ },
+ "raw": "real/data/raw/walk_20261224_004727.npz",
+ "time": "2026-12-24T00:47:27",
+ "walk_seconds": 1.13,
+ "mean_abs_action": 1.085,
+ "mean_tilt_deg": 8.7
+}

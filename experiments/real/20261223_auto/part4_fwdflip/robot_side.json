@@ -1,0 +1,32 @@
+{
+ "1": {
+  "raw": "walk_20261224_002419.npz",
+  "roll_mean_deg": -0.71,
+  "roll_sd_deg": 1.35,
+  "pitch_mean_deg": -13.09,
+  "pitch_sd_deg": 2.45,
+  "joint_err_mean_deg": 2.08,
+  "joint_err_p95_deg": 5.28,
+  "joint_err_max_deg": 11.3,
+  "joint_err_worst": "r_knee_pitch",
+  "gait_freq_hz": 2.01,
+  "at_limit_pct": 17.0,
+  "gyro_yaw_dps": 2.01,
+  "gyro_heading_deg": 25.02
+ },
+ "2": {
+  "raw": "walk_20261224_002419.npz",
+  "roll_mean_deg": -0.22,
+  "roll_sd_deg": 1.47,
+  "pitch_mean_deg": -12.91,
+  "pitch_sd_deg": 2.27,
+  "joint_err_mean_deg": 2.07,
+  "joint_err_p95_deg": 5.26,
+  "joint_err_max_deg": 8.7,
+  "joint_err_worst": "r_knee_pitch",
+  "gait_freq_hz": 2.0,
+  "at_limit_pct": 18.8,
+  "gyro_yaw_dps": 1.58,
+  "gyro_heading_deg": 15.02
+ }
+}

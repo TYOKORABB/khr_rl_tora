@@ -1,0 +1,122 @@
+{
+  "upright": {
+    "g_mean": [
+      -0.09,
+      0.04,
+      9.8
+    ],
+    "norm": 9.8,
+    "n": 500,
+    "spread_p95_deg": 0.0,
+    "sys_calib_min": 2,
+    "accel_calib_min": 1,
+    "euler_mean": [
+      0.19,
+      0.5,
+      76.44
+    ],
+    "time": "2026-12-23T23:24:21",
+    "servo_err_max_deg": 1.41,
+    "servo_err_worst": "L1"
+  },
+  "prone": {
+    "g_mean": [
+      -9.8,
+      0.0,
+      -0.18
+    ],
+    "norm": 9.802,
+    "n": 501,
+    "spread_p95_deg": 0.0,
+    "sys_calib_min": 2,
+    "accel_calib_min": 0,
+    "euler_mean": [
+      -179.94,
+      88.94,
+      90.88
+    ],
+    "time": "2026-12-23T23:24:37",
+    "servo_err_max_deg": 1.41,
+    "servo_err_worst": "L1"
+  },
+  "supine": {
+    "g_mean": [
+      9.79,
+      -0.1,
+      0.47
+    ],
+    "norm": 9.802,
+    "n": 500,
+    "spread_p95_deg": 0.0,
+    "sys_calib_min": 2,
+    "accel_calib_min": 0,
+    "euler_mean": [
+      -0.56,
+      -87.13,
+      -93.19
+    ],
+    "time": "2026-12-23T23:24:56",
+    "servo_err_max_deg": 1.13,
+    "servo_err_worst": "L8"
+  },
+  "left_down": {
+    "g_mean": [
+      -0.3,
+      -9.78,
+      -0.53
+    ],
+    "norm": 9.799,
+    "n": 499,
+    "spread_p95_deg": 0.0,
+    "sys_calib_min": 0,
+    "accel_calib_min": 1,
+    "euler_mean": [
+      -93.06,
+      1.75,
+      146.88
+    ],
+    "time": "2026-12-23T23:27:55",
+    "servo_err_max_deg": 1.03,
+    "servo_err_worst": "L2"
+  },
+  "right_down": {
+    "g_mean": [
+      0.3466,
+      9.7929,
+      0.0445
+    ],
+    "norm": 9.799,
+    "n": 500,
+    "spread_p95_deg": 0.34,
+    "sys_calib_min": 3,
+    "accel_calib_min": 0,
+    "euler_mean": [
+      89.67,
+      -2.04,
+      175.35
+    ],
+    "time": "2026-12-23T23:25:43",
+    "servo_err_max_deg": 0.77,
+    "servo_err_worst": "L6"
+  },
+  "head_down": {
+    "g_mean": [
+      -0.04,
+      -0.01,
+      -9.8
+    ],
+    "norm": 9.8,
+    "n": 501,
+    "spread_p95_deg": 0.0,
+    "sys_calib_min": 3,
+    "accel_calib_min": 0,
+    "euler_mean": [
+      -179.88,
+      0.25,
+      75.44
+    ],
+    "time": "2026-12-23T23:26:15",
+    "servo_err_max_deg": 0.69,
+    "servo_err_worst": "R2"
+  }
+}
