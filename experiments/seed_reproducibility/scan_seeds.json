@@ -1,0 +1,1387 @@
+{
+ "gs_init": [
+  {
+   "file": "biped/khr_eval.py",
+   "line": 26,
+   "seed_expr": null,
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "biped/khr_eval_metrics.py",
+   "line": 120,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "biped/khr_train.py",
+   "line": 222,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "biped/khr_train_eureka.py",
+   "line": 361,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "biped/khr_train_eureka.py",
+   "line": 203,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "biped/khr_train_ql.py",
+   "line": 222,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "biped/pd_test.py",
+   "line": 47,
+   "seed_expr": null,
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "docs/tools/make_seminar_20261204_simreal.py",
+   "line": 136,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "docs/tools/make_seminar_20261204_simreal.py",
+   "line": 215,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "experiments/thesis_figs/record_gait.py",
+   "line": 163,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "experiments/thesis_figs/record_getup_seq.py",
+   "line": 41,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "experiments/thesis_review_v21/model_height_c15.py",
+   "line": 13,
+   "seed_expr": null,
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/eval_getup.py",
+   "line": 115,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "0",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/gen_init_states.py",
+   "line": 57,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "0",
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "getup/precheck/_scene.py",
+   "line": 44,
+   "seed_expr": null,
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/precheck/p4_handoff_domain.py",
+   "line": 63,
+   "seed_expr": "seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/tools/after_stand.py",
+   "line": 68,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/tools/check_mirror.py",
+   "line": 22,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "getup/tools/check_success.py",
+   "line": 37,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "0",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/tools/current_estimate.py",
+   "line": 56,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/tools/current_power_form.py",
+   "line": 74,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/tools/diag_levers.py",
+   "line": 40,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "0",
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "getup/tools/diag_mirror.py",
+   "line": 32,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 2
+  },
+  {
+   "file": "getup/tools/diag_stuck.py",
+   "line": 35,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "getup/tools/diag_switch_path.py",
+   "line": 30,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/tools/diag_sym.py",
+   "line": 11,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "getup/tools/dr_factor_eval.py",
+   "line": 79,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "0",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/tools/eval_freeze.py",
+   "line": 18,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/tools/eval_v12.py",
+   "line": 19,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/tools/eval_v13.py",
+   "line": 22,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/tools/failure_modes.py",
+   "line": 106,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "0",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/tools/fall_survey.py",
+   "line": 78,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "0",
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "getup/tools/hold_analysis.py",
+   "line": 62,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "0",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/tools/hold_video.py",
+   "line": 45,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "0",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/tools/pick_mirror_dir.py",
+   "line": 35,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/tools/real_repro_sweep.py",
+   "line": 20,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/tools/real_vs_sim_traj.py",
+   "line": 75,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "getup/tools/real_vs_sim_video.py",
+   "line": 143,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "0",
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "getup/tools/sat_breakdown.py",
+   "line": 50,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "0",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/tools/side_split.py",
+   "line": 17,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/tools/weak_day_video.py",
+   "line": 123,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/tools/weak_day_video.py",
+   "line": 145,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/train_getup1.py",
+   "line": 126,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/train_getup2.py",
+   "line": 135,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/train_getup3.py",
+   "line": 146,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/train_getup4.py",
+   "line": 126,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "getup/train_getup6.py",
+   "line": 109,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "go2_reference/go2_eval.py",
+   "line": 26,
+   "seed_expr": null,
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "go2_reference/go2_train.py",
+   "line": 166,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/check_joint_saturation.py",
+   "line": 45,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "quad/khr_quad_drift_components.py",
+   "line": 102,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "quad/khr_quad_eval.py",
+   "line": 61,
+   "seed_expr": null,
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_quad_eval_metrics.py",
+   "line": 253,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "quad/khr_quad_eval_symmetry.py",
+   "line": 131,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "quad/khr_quad_plot_torque.py",
+   "line": 51,
+   "seed_expr": null,
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_quad_progress.py",
+   "line": 156,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "quad/khr_quad_progress.py",
+   "line": 184,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "quad/khr_quad_progress.py",
+   "line": 704,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "quad/khr_quad_progress.py",
+   "line": 811,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "quad/khr_quad_record13.py",
+   "line": 55,
+   "seed_expr": null,
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_quad_record14.py",
+   "line": 55,
+   "seed_expr": null,
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_quad_record15.py",
+   "line": 55,
+   "seed_expr": null,
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_quad_record16.py",
+   "line": 55,
+   "seed_expr": null,
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_quad_record17.py",
+   "line": 55,
+   "seed_expr": null,
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_quad_record18.py",
+   "line": 55,
+   "seed_expr": null,
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_quad_record19.py",
+   "line": 55,
+   "seed_expr": null,
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_quad_record21.py",
+   "line": 56,
+   "seed_expr": null,
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_quad_record_seeds.py",
+   "line": 114,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "quad/khr_train_quad16.py",
+   "line": 450,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad17.py",
+   "line": 455,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad18.py",
+   "line": 464,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad19.py",
+   "line": 474,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad20.py",
+   "line": 485,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad21.py",
+   "line": 484,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad22.py",
+   "line": 496,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad23.py",
+   "line": 496,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad23_abl_clearance.py",
+   "line": 496,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad23_abl_duty.py",
+   "line": 348,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad23_abl_knee.py",
+   "line": 348,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad23_abl_torque.py",
+   "line": 348,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad24.py",
+   "line": 535,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad25.py",
+   "line": 537,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad26.py",
+   "line": 538,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad27_abl_g1smooth.py",
+   "line": 545,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad27_abl_g2posture.py",
+   "line": 545,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad27_abl_g3jointreg.py",
+   "line": 545,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad27_abl_g4gaittime.py",
+   "line": 545,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad27_abl_g5heading.py",
+   "line": 545,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad27_abl_minor16.py",
+   "line": 549,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad27_abl_only_acceleration.py",
+   "line": 545,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad27_abl_only_alive.py",
+   "line": 545,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad27_abl_only_drift.py",
+   "line": 545,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad27_abl_only_feet_orientation.py",
+   "line": 545,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad27_abl_only_gait_contact.py",
+   "line": 545,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad27_abl_only_tracking_ang_vel.py",
+   "line": 545,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad27_abl_only_tracking_lin_vel.py",
+   "line": 545,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad27_p075.py",
+   "line": 537,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad27_p080.py",
+   "line": 537,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad28.py",
+   "line": 556,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad28_combo9.py",
+   "line": 550,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad29.py",
+   "line": 576,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad30.py",
+   "line": 556,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/khr_train_quad31.py",
+   "line": 564,
+   "seed_expr": "args.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/prove_hip_limit_asymmetry.py",
+   "line": 135,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "quad/quad_pose_test.py",
+   "line": 50,
+   "seed_expr": null,
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "real/getup_session.py",
+   "line": 158,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "20261109",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "real/unified_session.py",
+   "line": 148,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "0",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "real/walk_analyze.py",
+   "line": 94,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "real/walk_session.py",
+   "line": 529,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "sysid/closed_loop.py",
+   "line": 112,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "sysid/joint_loads_sim.py",
+   "line": 231,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "sysid/joint_loads_sim.py",
+   "line": 332,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "sysid/step_sim.py",
+   "line": 42,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "unified/eval_walk.py",
+   "line": 94,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "unified/tools/analyze_saturation.py",
+   "line": 163,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "unified/tools/diag_kp5.py",
+   "line": 62,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "unified/tools/diag_still.py",
+   "line": 44,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "unified/tools/eval_getup_u.py",
+   "line": 75,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "unified/tools/eval_push_recover.py",
+   "line": 72,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "unified/tools/imu_offset_sim.py",
+   "line": 96,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "unified/tools/kl_split.py",
+   "line": 41,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "unified/tools/make_reference.py",
+   "line": 120,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "unified/tools/noise_vs_rate.py",
+   "line": 47,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "unified/tools/real_pose_sim.py",
+   "line": 144,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "unified/tools/reward_budget.py",
+   "line": 43,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "unified/tools/walk_alpha.py",
+   "line": 49,
+   "seed_expr": "0",
+   "argparse_seed_default": null,
+   "manual_seed_calls": 1
+  },
+  {
+   "file": "unified/train_unified0.py",
+   "line": 165,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  },
+  {
+   "file": "unified/train_unified1.py",
+   "line": 217,
+   "seed_expr": "a.seed",
+   "argparse_seed_default": "1",
+   "manual_seed_calls": 0
+  }
+ ],
+ "logs": {
+  "n_runs_with_models": 498,
+  "n_without_run_info": 6,
+  "without_run_info": [
+   "eureka-s2r-final",
+   "eureka-walk-long",
+   "eureka-walk2-fast",
+   "eureka-walk2-final",
+   "khr-baseline",
+   "khr-quadruped"
+  ],
+  "seed_counts": {
+   "1": 176,
+   "2": 142,
+   "3": 127,
+   "4": 15,
+   "5": 13,
+   "6": 13,
+   "42": 2,
+   "43": 2,
+   "44": 2
+  },
+  "n_without_suffix": 30,
+  "suffix_mismatch": [],
+  "same_cfg_seed_groups": [
+   {
+    "cfg_hash": "c5b1bde972",
+    "seed": 1,
+    "runs": [
+     "fixurdf-abl-clearance-s1",
+     "fixurdf-v23-s1",
+     "khr-quadruped23-abl-clearance-s1",
+     "khr-quadruped23"
+    ]
+   },
+   {
+    "cfg_hash": "c5b1bde972",
+    "seed": 2,
+    "runs": [
+     "fixurdf-abl-clearance-s2",
+     "fixurdf-v23-s2",
+     "khr-quadruped23-abl-clearance-s2",
+     "khr-quadruped23-s2"
+    ]
+   },
+   {
+    "cfg_hash": "c5b1bde972",
+    "seed": 3,
+    "runs": [
+     "fixurdf-abl-clearance-s3",
+     "fixurdf-v23-s3",
+     "khr-quadruped23-abl-clearance-s3",
+     "khr-quadruped23-s3"
+    ]
+   },
+   {
+    "cfg_hash": "0b90211f48",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v04-s1",
+     "khr-quadruped4"
+    ]
+   },
+   {
+    "cfg_hash": "3d03ca53a6",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v05-s1",
+     "khr-quadruped5"
+    ]
+   },
+   {
+    "cfg_hash": "a982e5394a",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v06-s1",
+     "khr-quadruped6"
+    ]
+   },
+   {
+    "cfg_hash": "7f08413868",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v07-s1",
+     "khr-quadruped7"
+    ]
+   },
+   {
+    "cfg_hash": "ff1ac23785",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v08-s1",
+     "khr-quadruped8"
+    ]
+   },
+   {
+    "cfg_hash": "b2c0be6f8a",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v09-s1",
+     "khr-quadruped9"
+    ]
+   },
+   {
+    "cfg_hash": "df9bef6af5",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v10-s1",
+     "khr-quadruped10"
+    ]
+   },
+   {
+    "cfg_hash": "23aaba797f",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v11-s1",
+     "khr-quadruped11"
+    ]
+   },
+   {
+    "cfg_hash": "c82732d4c8",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v12-s1",
+     "khr-quadruped12"
+    ]
+   },
+   {
+    "cfg_hash": "ef21112eb6",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v13-s1",
+     "khr-quadruped13"
+    ]
+   },
+   {
+    "cfg_hash": "9747a2ac90",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v14-s1",
+     "khr-quadruped14"
+    ]
+   },
+   {
+    "cfg_hash": "bcad540547",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v15-s1",
+     "khr-quadruped15"
+    ]
+   },
+   {
+    "cfg_hash": "5e369f7351",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v16-s1",
+     "khr-quadruped16"
+    ]
+   },
+   {
+    "cfg_hash": "b5df072d92",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v17-s1",
+     "khr-quadruped17"
+    ]
+   },
+   {
+    "cfg_hash": "ad9ddf1261",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v18-s1",
+     "khr-quadruped18"
+    ]
+   },
+   {
+    "cfg_hash": "34dedc4bc6",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v19-s1",
+     "khr-quadruped19"
+    ]
+   },
+   {
+    "cfg_hash": "d822912a22",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v20-s1",
+     "khr-quadruped20"
+    ]
+   },
+   {
+    "cfg_hash": "31c447be55",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v21-s1",
+     "khr-quadruped21"
+    ]
+   },
+   {
+    "cfg_hash": "4b50febe67",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v22-s1",
+     "khr-quadruped22"
+    ]
+   },
+   {
+    "cfg_hash": "c5b1bde972",
+    "seed": 4,
+    "runs": [
+     "fixurdf-v23-s4",
+     "khr-quadruped23-s4"
+    ]
+   },
+   {
+    "cfg_hash": "135e83aee2",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v24-s1",
+     "khr-quadruped24"
+    ]
+   },
+   {
+    "cfg_hash": "135e83aee2",
+    "seed": 2,
+    "runs": [
+     "fixurdf-v24-s2",
+     "khr-quadruped24-s2"
+    ]
+   },
+   {
+    "cfg_hash": "135e83aee2",
+    "seed": 3,
+    "runs": [
+     "fixurdf-v24-s3",
+     "khr-quadruped24-s3"
+    ]
+   },
+   {
+    "cfg_hash": "cb1707bf93",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v25-s1",
+     "khr-quadruped25"
+    ]
+   },
+   {
+    "cfg_hash": "cb1707bf93",
+    "seed": 2,
+    "runs": [
+     "fixurdf-v25-s2",
+     "khr-quadruped25-s2"
+    ]
+   },
+   {
+    "cfg_hash": "cb1707bf93",
+    "seed": 3,
+    "runs": [
+     "fixurdf-v25-s3",
+     "khr-quadruped25-s3"
+    ]
+   },
+   {
+    "cfg_hash": "b132333d9a",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v26-s1",
+     "khr-quadruped26-s1"
+    ]
+   },
+   {
+    "cfg_hash": "b132333d9a",
+    "seed": 2,
+    "runs": [
+     "fixurdf-v26-s2",
+     "khr-quadruped26-s2"
+    ]
+   },
+   {
+    "cfg_hash": "b132333d9a",
+    "seed": 3,
+    "runs": [
+     "fixurdf-v26-s3",
+     "khr-quadruped26-s3"
+    ]
+   },
+   {
+    "cfg_hash": "04971d1ce0",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v27-s1",
+     "khr-quadruped27-p080-s1"
+    ]
+   },
+   {
+    "cfg_hash": "04971d1ce0",
+    "seed": 2,
+    "runs": [
+     "fixurdf-v27-s2",
+     "khr-quadruped27-p080-s2"
+    ]
+   },
+   {
+    "cfg_hash": "04971d1ce0",
+    "seed": 3,
+    "runs": [
+     "fixurdf-v27-s3",
+     "khr-quadruped27-p080-s3"
+    ]
+   },
+   {
+    "cfg_hash": "1786993fd3",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v28-s1",
+     "khr-quadruped28-combo9-s1",
+     "khr-quadruped30-s1"
+    ]
+   },
+   {
+    "cfg_hash": "1786993fd3",
+    "seed": 2,
+    "runs": [
+     "fixurdf-v28-s2",
+     "khr-quadruped28-combo9-s2",
+     "khr-quadruped30-s2"
+    ]
+   },
+   {
+    "cfg_hash": "1786993fd3",
+    "seed": 3,
+    "runs": [
+     "fixurdf-v28-s3",
+     "khr-quadruped28-combo9-s3",
+     "khr-quadruped30-s3"
+    ]
+   },
+   {
+    "cfg_hash": "1786993fd3",
+    "seed": 4,
+    "runs": [
+     "fixurdf-v28-s4",
+     "khr-quadruped30-s4"
+    ]
+   },
+   {
+    "cfg_hash": "1786993fd3",
+    "seed": 5,
+    "runs": [
+     "fixurdf-v28-s5",
+     "khr-quadruped30-s5"
+    ]
+   },
+   {
+    "cfg_hash": "1786993fd3",
+    "seed": 6,
+    "runs": [
+     "fixurdf-v28-s6",
+     "khr-quadruped30-s6"
+    ]
+   },
+   {
+    "cfg_hash": "a6f8ada68c",
+    "seed": 1,
+    "runs": [
+     "fixurdf-v29-s1",
+     "khr-quadruped29-s1"
+    ]
+   },
+   {
+    "cfg_hash": "a6f8ada68c",
+    "seed": 2,
+    "runs": [
+     "fixurdf-v29-s2",
+     "khr-quadruped29-s2"
+    ]
+   },
+   {
+    "cfg_hash": "a6f8ada68c",
+    "seed": 3,
+    "runs": [
+     "fixurdf-v29-s3",
+     "khr-quadruped29-s3"
+    ]
+   },
+   {
+    "cfg_hash": "a220f20fa0",
+    "seed": 1,
+    "runs": [
+     "unified0b-kplow-s1",
+     "unified0d-kplow-s1"
+    ]
+   },
+   {
+    "cfg_hash": "a220f20fa0",
+    "seed": 2,
+    "runs": [
+     "unified0b-kplow-s2",
+     "unified0d-kplow-s2"
+    ]
+   },
+   {
+    "cfg_hash": "5d218a1e49",
+    "seed": 1,
+    "runs": [
+     "unified1-s1_bad_heading",
+     "unified1-s1_bad_mix"
+    ]
+   }
+  ]
+ },
+ "same_seed_pairs": {
+  "weight_rel_diff": {
+   "同じシード 1": {
+    "0": 0.010023939423263073,
+    "100": 0.9484808444976807,
+    "500": 0.9765675067901611,
+    "1000": 0.9839277267456055,
+    "3999": 1.008179783821106
+   },
+   "同じシード 2": {
+    "0": 0.010123174637556076,
+    "100": 0.9636464715003967,
+    "500": 0.9917551279067993,
+    "1000": 1.0032756328582764,
+    "3999": 1.0278340578079224
+   },
+   "シード 1 と 2（比較）": {
+    "0": 1.4139753580093384,
+    "100": 1.407768964767456,
+    "500": 1.4084043502807617,
+    "1000": 1.406242847442627,
+    "3999": 1.3997868299484253
+   }
+  },
+  "mean_reward": {
+   "fixurdf-v28-s1": {
+    "0": -5.343901634216309,
+    "1": -13.810552597045898,
+    "2": -25.12738800048828,
+    "3": -35.65721130371094,
+    "5": -59.163475036621094,
+    "10": -128.7458038330078,
+    "50": -621.0274047851562,
+    "100": -375.8338928222656,
+    "1000": 139.7574920654297,
+    "3999": 123.94805145263672
+   },
+   "fixurdf-v28-s2": {
+    "0": -4.783909797668457,
+    "1": -14.555875778198242,
+    "2": -25.468639373779297,
+    "3": -38.179161071777344,
+    "5": -60.28354263305664,
+    "10": -126.3008041381836,
+    "50": -640.9808959960938,
+    "100": -357.6108093261719,
+    "1000": 143.011474609375,
+    "3999": 130.07171630859375
+   },
+   "khr-quadruped30-s1": {
+    "0": -5.353559494018555,
+    "1": -13.873388290405273,
+    "2": -25.02323341369629,
+    "3": -35.41445541381836,
+    "5": -59.537845611572266,
+    "10": -129.3421630859375,
+    "50": -633.5584106445312,
+    "100": -407.5763854980469,
+    "1000": 138.1355438232422,
+    "3999": 127.85555267333984
+   },
+   "khr-quadruped30-s2": {
+    "0": -4.783962249755859,
+    "1": -14.5853271484375,
+    "2": -25.538110733032227,
+    "3": -38.05107498168945,
+    "5": -61.113529205322266,
+    "10": -126.3302001953125,
+    "50": -622.6030883789062,
+    "100": -412.02044677734375,
+    "1000": 142.4840087890625,
+    "3999": 127.92491912841797
+   }
+  }
+ }
+}

@@ -18,6 +18,7 @@
 | `ThesisClaims.md` | **論文の主張の置き方の整理（2026-10-23）**。候補 A・B・C の是正後の証拠・弱いところ・構成の案・教授と決めること |
 | `RelatedWork.md` | 関連研究の調べ。§5 は起き上がりの Sim2Real・サーボの力と電源（11/7、本人の Claude in Chrome の調査、全文 `Survey_20261106_getup_sim2real.md`、プロンプト `SurveyPrompt_20261106_getup.md`） |
 | `RewardReference.md` | 四脚歩行の報酬の説明と、ablation の実測（一部は `quad/update_reward_reference.py` が自動生成） |
+| `SeedReference.md` | **学習の乱数のシードのまとめ（2026-12-25）**。既定値・シードで決まる乱数・指定から記録までの流れ・評価と動画のスクリプトの扱い・同じシードで再現するか・先輩のコードとの比べ・気づいた問題。数値は `experiments/seed_reproducibility/scan_seeds.py` で計算し直せる |
 | `RealRobotVerification.md` | 実機の動作確認の手順書（v1〜v8 のころのもの。今の実機の手順は `real/README.md`） |
 
 起き上がりの全体（手法・報酬・各版の結果）は `GetUpOverview.md`、版ごとの記録は `getup/DIARY.md`、実機の現状は `real/ROBOT_STATUS.md`。
