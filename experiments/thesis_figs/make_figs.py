@@ -106,7 +106,7 @@ def fig_allver(out: Path):
     data = load_allver()
     vers = sorted(data)
     panels = [
-        ("torque_p99_pct", "(a) トルクの 99 % 点 [%]", {9: ("v9: トルク上限のペナルティ", (10, 12))}, set()),
+        ("torque_p99_pct", "(a) トルクの 99 % 点 [%]", {9: ("v9: トルク上限などのペナルティ", (10, 12))}, set()),   # 2026-12-23 卒論の指摘 A6: v9 はほかの変更も同時に入れた
         ("knee_rom_deg", "(b) 膝の可動範囲 [°]", {17: ("v17: 膝の差分の報酬", (-95, 22))}, set()),
         ("lateral_pct", "(c) 横方向ドリフト率 [%]", {25: ("v25: 累積ヨー角誤差を観測に", (-40, 45))}, {1, 11}),   # v1・v11 は前進しないので除く
         ("sole_tilt_touchdown_deg", "(d) 着地の足裏の傾き [°]", {18: ("v18: 足裏の水平のペナルティ", (-20, 55))}, set()),
@@ -264,7 +264,7 @@ def fig_learncurve(out: Path):
             ax.set_title(title, loc="left", color=INK)
             if logy:
                 ax.set_yscale("log")
-    axes[0, 1].axhline(20.0, color=INK2, linewidth=0.6, linestyle=(0, (3, 2)), zorder=1)
+    axes[0, 1].axhline(20.0, color=INK, linewidth=0.8, linestyle=(0, (3, 2)), zorder=5)   # 2026-12-23 卒論の指摘 A12: 曲線に隠れないよう上に描く
     for ax in axes[1]:
         ax.set_xlabel("イテレーション数")
     axes[0, 0].legend(loc="lower right", frameon=False)
@@ -304,7 +304,7 @@ def stance_spans(t, mask):
     return spans
 
 
-GAIT_T0, GAIT_T1 = 1.0, 3.0      # 時系列の図に出す区間 [s]（測定区間の始めからの時刻）
+GAIT_T0, GAIT_T1 = 3.0, 5.0      # 時系列の図に出す区間 [s]（測定区間の始めからの時刻）。2026-12-23 卒論の指摘 B7: 1〜3 s は膝の平均が上がり続けていたので，落ち着いた 3〜5 s に替えた
 
 
 def fig_jointtrack(out: Path):
@@ -346,7 +346,8 @@ def fig_gait(out: Path):
     a1.axhline(0, color=INK2, linewidth=0.6)
     a1.set_ylabel("[mm]")
     a1.set_title("(a) 足の高さ（公称姿勢で接地したときの高さからの差）", loc="left", color=INK)
-    a1.legend(loc="upper right", frameon=False, ncol=4)
+    a1.set_ylim(top=34)
+    a1.legend(loc="upper right", frameon=False, ncol=4)   # 2026-12-23 卒論の指摘 A12: 上に余白を作り，線と重ならないようにした
     for i in range(4):
         y = 3 - i
         for a, b in stance_spans(t[sel], ph[sel, i] < 0.55):
@@ -412,8 +413,8 @@ def fig_torquejoint(out: Path):
     ax.grid(axis="y", visible=False)
     for b in (7.5, 19.5):                                     # 前脚 8・後脚 12・胴体 2 の区切り
         ax.axhline(len(names) - 1 - b, color=INK2, linewidth=0.5)
-    ax.legend(loc="lower right", frameon=False)
     fig.tight_layout()
+    fig.legend(*ax.get_legend_handles_labels(), loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=4, frameon=False)   # 2026-12-23 卒論の指摘 A12: 点と重ならないよう軸の下へ
     save(fig, out, "torquejoint")
 
 
@@ -758,9 +759,10 @@ def fig_getup_r3(out: Path):
             axes[1].plot(t, np.degrees(np.abs(q - nom)).max(1), color=col, lw=1.0, ls=ls, alpha=0.85)
             first = False
     axes[0].axhline(np.degrees(nom[j]), color=MUTED, lw=0.8)
-    axes[0].text(0.15, np.degrees(nom[j]) - 10, "四脚の姿勢の角度", fontsize=7, color=INK2)  # v14: 線と重ならないよう下へ
+    axes[0].text(0.15, np.degrees(nom[j]) - 17, "四脚の姿勢の角度", fontsize=7, color=INK2)  # v14: 線と重ならないよう下へ。2026-12-23 卒論の指摘 A12: さらに下へ
+    axes[0].set_ylim(bottom=np.degrees(nom[j]) - 22)
     axes[1].axhline(np.degrees(0.3), color=MUTED, lw=0.8)
-    axes[1].text(0.15, np.degrees(0.3) + 3, "成功の条件（0.3 rad）", fontsize=7, color=INK2)
+    axes[1].text(0.15, np.degrees(0.3) - 2, "成功の条件\n（0.3 rad）", fontsize=7, color=INK2, va="top")   # 2026-12-23 卒論の指摘 A12: 線の下へ、2 行にして線と離す
     axes[0].set_title("(a) 右肩ピッチの関節角 [$^\\circ$]", loc="left")
     axes[1].set_title("(b) 全関節の公称姿勢からのずれの最大 [$^\\circ$]", loc="left")
     for ax in axes:

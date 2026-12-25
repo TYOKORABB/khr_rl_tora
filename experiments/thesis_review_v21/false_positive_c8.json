@@ -1,0 +1,34 @@
+{
+ "torque_mean_pct": {
+  "ratio": 1.6681776769696157,
+  "p_false_diff": 0.14200574981930547
+ },
+ "torque_p99_pct": {
+  "ratio": 2.028402618067808,
+  "p_false_diff": 0.2272029158420843
+ },
+ "speed_mps": {
+  "ratio": 1.745524654199273,
+  "p_false_diff": 0.1605282527984142
+ },
+ "lateral_pct": {
+  "ratio": 1.1544619221004395,
+  "p_false_diff": 0.033857998032002845
+ },
+ "knee_rom_deg": {
+  "ratio": 1.0842438156331646,
+  "p_false_diff": 0.023872890073433517
+ },
+ "sole_tilt_touchdown_deg": {
+  "ratio": 3.4035173016075486,
+  "p_false_diff": 0.4717136453034907
+ },
+ "duty_asym_pt": {
+  "ratio": 4.445556369867014,
+  "p_false_diff": 0.5816354967647515
+ },
+ "gait_match_pct": {
+  "ratio": 1.0997101952323929,
+  "p_false_diff": 0.025920840609359175
+ }
+}

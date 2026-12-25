@@ -1,0 +1,428 @@
+[38;5;159m[Genesis] [03:43:21] [INFO] [38;5;121m╭───────────────────────────────────────────────╮[0m[38;5;159m[0m
+[38;5;159m[Genesis] [03:43:21] [INFO] [38;5;121m│┈┉┈┉┈┉┈┉┈┉┈┉┈┉┈┉┈┉┈[0m[38;5;159m [38;5;121m[1m[3mGenesis[0m[38;5;159m [38;5;121m┈┉┈┉┈┉┈┉┈┉┈┉┈┉┈┉┈┉┈│[0m[38;5;159m[0m
+[38;5;159m[Genesis] [03:43:21] [INFO] [38;5;121m╰───────────────────────────────────────────────╯[0m[38;5;159m[0m
+[38;5;159m[Genesis] [03:43:22] [INFO] Running on [38;5;121m[4m[NVIDIA GeForce RTX 5050][0m[38;5;159m with backend [38;5;121m[4mgs.cuda[0m[38;5;159m. Device memory: [38;5;121m[4m7.52[0m[38;5;159m GB.[0m
+[38;5;159m[Genesis] [03:43:22] [INFO] 🚀 Genesis initialized. 🔖 version: [38;5;121m[4m0.4.6[0m[38;5;159m, 🎨 theme: [38;5;121m[4mdark[0m[38;5;159m, 🌱 seed: [38;5;121m[4mNone[0m[38;5;159m, 🐛 debug: [38;5;121m[4mFalse[0m[38;5;159m, 📏 precision: [38;5;121m[4m32[0m[38;5;159m, 🔥 performance: [38;5;121m[4mFalse[0m[38;5;159m, 💬 verbose: [38;5;121m[4mINFO[0m[38;5;159m[0m
+[38;5;159m[Genesis] [03:43:24] [INFO] Scene [38;5;121m[3m<0118985>[0m[38;5;159m created.[0m
+[38;5;159m[Genesis] [03:43:24] [INFO] Adding [38;5;121m<gs.engine.entities.RigidEntity>[0m[38;5;159m. idx: [38;5;121m0[0m[38;5;159m, uid: [38;5;121m[3m<41db160>[0m[38;5;159m, morph: [38;5;121m<gs.morphs.URDF(file='/home/tora/gsw4/Genesis/genesis/assets/urdf/plane/plane_light.urdf')>[0m[38;5;159m, material: [38;5;121m<gs.materials.Rigid>[0m[38;5;159m.[0m
+[38;5;159m[Genesis] [03:43:24] [INFO] Adding [38;5;121m<gs.engine.entities.RigidEntity>[0m[38;5;159m. idx: [38;5;121m1[0m[38;5;159m, uid: [38;5;121m[3m<807f974>[0m[38;5;159m, morph: [38;5;121m<gs.morphs.URDF(file='/home/tora/gsw4/assets/khr3hv/urdf/khr3hv_symhip.urdf')>[0m[38;5;159m, material: [38;5;121m<gs.materials.Rigid>[0m[38;5;159m.[0m
+[38;5;159m[Genesis] [03:43:24] [INFO] Building scene [38;5;121m[3m<0118985>[0m[38;5;159m...[0m
+[38;5;159m[Genesis] [03:43:25] [INFO] Compiling simulation kernels...[0m
+[38;5;159m[Genesis] [03:43:26] [INFO] Building visualizer...[0m
+libEGL warning: pci id for fd 40: 10de:2d83, driver (null)
+
+pci id for fd 41: 10de:2d83, driver (null)
+pci id for fd 42: 10de:2d83, driver (null)
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: pci id for fd 40: 10de:2d83, driver (null)
+
+pci id for fd 41: 10de:2d83, driver (null)
+pci id for fd 42: 10de:2d83, driver (null)
+libEGL warning: egl: failed to create dri2 screen
+libEGL warning: pci id for fd 40: 10de:2d83, driver (null)
+
+[38;5;159m[Genesis] [03:43:26] [INFO] Software rendering context detected. Shadows and plane reflection not supported. Beware rendering will be extremely slow.[0m
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ['policy']
+	 critic :  ['policy', 'privileged']
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): Identity()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=122, out_features=128, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=128, out_features=64, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=64, out_features=32, bias=True)
+    (5): ELU(alpha=1.0)
+    (6): Linear(in_features=32, out_features=22, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): Identity()
+  (mlp): MLP(
+    (0): Linear(in_features=203, out_features=128, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=128, out_features=64, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=64, out_features=32, bias=True)
+    (5): ELU(alpha=1.0)
+    (6): Linear(in_features=32, out_features=1, bias=True)
+  )
+)
+[record] 500 ステップ (10.0s) を録画中 -> media/videos/thesis_review_v21/abl31-drift-s3_strafeL.mp4
+[38;5;159m[Genesis] [03:43:27] [INFO] Running at [38;5;121m1.38[0m[38;5;159m FPS ([38;5;121m1.38[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:27] [INFO] Running at [38;5;121m10.75[0m[38;5;159m FPS ([38;5;121m10.75[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:28] [INFO] Running at [38;5;121m21.49[0m[38;5;159m FPS ([38;5;121m21.49[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:28] [INFO] Running at [38;5;121m21.72[0m[38;5;159m FPS ([38;5;121m21.72[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:28] [INFO] Running at [38;5;121m11.02[0m[38;5;159m FPS ([38;5;121m11.02[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:28] [INFO] Running at [38;5;121m22.23[0m[38;5;159m FPS ([38;5;121m22.23[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:28] [INFO] Running at [38;5;121m11.26[0m[38;5;159m FPS ([38;5;121m11.26[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:28] [INFO] Running at [38;5;121m22.70[0m[38;5;159m FPS ([38;5;121m22.70[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:28] [INFO] Running at [38;5;121m11.53[0m[38;5;159m FPS ([38;5;121m11.53[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:28] [INFO] Running at [38;5;121m19.03[0m[38;5;159m FPS ([38;5;121m19.03[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:28] [INFO] Running at [38;5;121m23.85[0m[38;5;159m FPS ([38;5;121m23.85[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:28] [INFO] Running at [38;5;121m12.12[0m[38;5;159m FPS ([38;5;121m12.12[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:28] [INFO] Running at [38;5;121m24.03[0m[38;5;159m FPS ([38;5;121m24.03[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:28] [INFO] Running at [38;5;121m24.26[0m[38;5;159m FPS ([38;5;121m24.26[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:28] [INFO] Running at [38;5;121m12.27[0m[38;5;159m FPS ([38;5;121m12.27[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:28] [INFO] Running at [38;5;121m24.63[0m[38;5;159m FPS ([38;5;121m24.63[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:29] [INFO] Running at [38;5;121m12.41[0m[38;5;159m FPS ([38;5;121m12.41[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:29] [INFO] Running at [38;5;121m24.82[0m[38;5;159m FPS ([38;5;121m24.82[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:29] [INFO] Running at [38;5;121m12.51[0m[38;5;159m FPS ([38;5;121m12.51[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:29] [INFO] Running at [38;5;121m25.22[0m[38;5;159m FPS ([38;5;121m25.22[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:29] [INFO] Running at [38;5;121m12.68[0m[38;5;159m FPS ([38;5;121m12.68[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:29] [INFO] Running at [38;5;121m25.57[0m[38;5;159m FPS ([38;5;121m25.57[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:29] [INFO] Running at [38;5;121m12.85[0m[38;5;159m FPS ([38;5;121m12.85[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:29] [INFO] Running at [38;5;121m25.89[0m[38;5;159m FPS ([38;5;121m25.89[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:29] [INFO] Running at [38;5;121m12.99[0m[38;5;159m FPS ([38;5;121m12.99[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:29] [INFO] Running at [38;5;121m26.23[0m[38;5;159m FPS ([38;5;121m26.23[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:29] [INFO] Running at [38;5;121m13.17[0m[38;5;159m FPS ([38;5;121m13.17[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:29] [INFO] Running at [38;5;121m26.63[0m[38;5;159m FPS ([38;5;121m26.63[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:29] [INFO] Running at [38;5;121m13.38[0m[38;5;159m FPS ([38;5;121m13.38[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:29] [INFO] Running at [38;5;121m27.04[0m[38;5;159m FPS ([38;5;121m27.04[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:29] [INFO] Running at [38;5;121m13.59[0m[38;5;159m FPS ([38;5;121m13.59[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:30] [INFO] Running at [38;5;121m27.42[0m[38;5;159m FPS ([38;5;121m27.42[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:30] [INFO] Running at [38;5;121m13.75[0m[38;5;159m FPS ([38;5;121m13.75[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:30] [INFO] Running at [38;5;121m27.68[0m[38;5;159m FPS ([38;5;121m27.68[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:30] [INFO] Running at [38;5;121m13.90[0m[38;5;159m FPS ([38;5;121m13.90[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:30] [INFO] Running at [38;5;121m28.06[0m[38;5;159m FPS ([38;5;121m28.06[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:30] [INFO] Running at [38;5;121m14.06[0m[38;5;159m FPS ([38;5;121m14.06[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:30] [INFO] Running at [38;5;121m28.36[0m[38;5;159m FPS ([38;5;121m28.36[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:30] [INFO] Running at [38;5;121m14.22[0m[38;5;159m FPS ([38;5;121m14.22[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:30] [INFO] Running at [38;5;121m28.63[0m[38;5;159m FPS ([38;5;121m28.63[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:30] [INFO] Running at [38;5;121m14.42[0m[38;5;159m FPS ([38;5;121m14.42[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:30] [INFO] Running at [38;5;121m14.60[0m[38;5;159m FPS ([38;5;121m14.60[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:30] [INFO] Running at [38;5;121m14.69[0m[38;5;159m FPS ([38;5;121m14.69[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:30] [INFO] Running at [38;5;121m14.77[0m[38;5;159m FPS ([38;5;121m14.77[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:30] [INFO] Running at [38;5;121m14.81[0m[38;5;159m FPS ([38;5;121m14.81[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:30] [INFO] Running at [38;5;121m14.79[0m[38;5;159m FPS ([38;5;121m14.79[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:30] [INFO] Running at [38;5;121m14.91[0m[38;5;159m FPS ([38;5;121m14.91[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:31] [INFO] Running at [38;5;121m15.02[0m[38;5;159m FPS ([38;5;121m15.02[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:31] [INFO] Running at [38;5;121m15.14[0m[38;5;159m FPS ([38;5;121m15.14[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:31] [INFO] Running at [38;5;121m15.09[0m[38;5;159m FPS ([38;5;121m15.09[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:31] [INFO] Running at [38;5;121m15.02[0m[38;5;159m FPS ([38;5;121m15.02[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:31] [INFO] Running at [38;5;121m15.05[0m[38;5;159m FPS ([38;5;121m15.05[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:31] [INFO] Running at [38;5;121m15.15[0m[38;5;159m FPS ([38;5;121m15.15[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:31] [INFO] Running at [38;5;121m15.26[0m[38;5;159m FPS ([38;5;121m15.26[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:31] [INFO] Running at [38;5;121m15.31[0m[38;5;159m FPS ([38;5;121m15.31[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:31] [INFO] Running at [38;5;121m15.36[0m[38;5;159m FPS ([38;5;121m15.36[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:31] [INFO] Running at [38;5;121m15.37[0m[38;5;159m FPS ([38;5;121m15.37[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:31] [INFO] Running at [38;5;121m15.29[0m[38;5;159m FPS ([38;5;121m15.29[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:31] [INFO] Running at [38;5;121m15.39[0m[38;5;159m FPS ([38;5;121m15.39[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:31] [INFO] Running at [38;5;121m15.41[0m[38;5;159m FPS ([38;5;121m15.41[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:31] [INFO] Running at [38;5;121m15.51[0m[38;5;159m FPS ([38;5;121m15.51[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:31] [INFO] Running at [38;5;121m15.54[0m[38;5;159m FPS ([38;5;121m15.54[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:31] [INFO] Running at [38;5;121m15.54[0m[38;5;159m FPS ([38;5;121m15.54[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:32] [INFO] Running at [38;5;121m15.53[0m[38;5;159m FPS ([38;5;121m15.53[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:32] [INFO] Running at [38;5;121m31.16[0m[38;5;159m FPS ([38;5;121m31.16[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:32] [INFO] Running at [38;5;121m15.56[0m[38;5;159m FPS ([38;5;121m15.56[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:32] [INFO] Running at [38;5;121m31.18[0m[38;5;159m FPS ([38;5;121m31.18[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:32] [INFO] Running at [38;5;121m15.54[0m[38;5;159m FPS ([38;5;121m15.54[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:32] [INFO] Running at [38;5;121m31.21[0m[38;5;159m FPS ([38;5;121m31.21[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:32] [INFO] Running at [38;5;121m15.59[0m[38;5;159m FPS ([38;5;121m15.59[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:32] [INFO] Running at [38;5;121m31.20[0m[38;5;159m FPS ([38;5;121m31.20[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:32] [INFO] Running at [38;5;121m15.56[0m[38;5;159m FPS ([38;5;121m15.56[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:32] [INFO] Running at [38;5;121m31.21[0m[38;5;159m FPS ([38;5;121m31.21[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:32] [INFO] Running at [38;5;121m15.57[0m[38;5;159m FPS ([38;5;121m15.57[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:32] [INFO] Running at [38;5;121m30.72[0m[38;5;159m FPS ([38;5;121m30.72[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:32] [INFO] Running at [38;5;121m15.41[0m[38;5;159m FPS ([38;5;121m15.41[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:32] [INFO] Running at [38;5;121m30.50[0m[38;5;159m FPS ([38;5;121m30.50[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:32] [INFO] Running at [38;5;121m15.31[0m[38;5;159m FPS ([38;5;121m15.31[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:33] [INFO] Running at [38;5;121m20.01[0m[38;5;159m FPS ([38;5;121m20.01[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:33] [INFO] Running at [38;5;121m20.35[0m[38;5;159m FPS ([38;5;121m20.35[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:33] [INFO] Running at [38;5;121m10.32[0m[38;5;159m FPS ([38;5;121m10.32[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:33] [INFO] Running at [38;5;121m20.98[0m[38;5;159m FPS ([38;5;121m20.98[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:33] [INFO] Running at [38;5;121m10.63[0m[38;5;159m FPS ([38;5;121m10.63[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:33] [INFO] Running at [38;5;121m21.59[0m[38;5;159m FPS ([38;5;121m21.59[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:33] [INFO] Running at [38;5;121m10.96[0m[38;5;159m FPS ([38;5;121m10.96[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:33] [INFO] Running at [38;5;121m22.15[0m[38;5;159m FPS ([38;5;121m22.15[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:33] [INFO] Running at [38;5;121m11.23[0m[38;5;159m FPS ([38;5;121m11.23[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:33] [INFO] Running at [38;5;121m22.67[0m[38;5;159m FPS ([38;5;121m22.67[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:33] [INFO] Running at [38;5;121m11.49[0m[38;5;159m FPS ([38;5;121m11.49[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:33] [INFO] Running at [38;5;121m23.21[0m[38;5;159m FPS ([38;5;121m23.21[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:33] [INFO] Running at [38;5;121m11.72[0m[38;5;159m FPS ([38;5;121m11.72[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:33] [INFO] Running at [38;5;121m23.60[0m[38;5;159m FPS ([38;5;121m23.60[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:34] [INFO] Running at [38;5;121m11.93[0m[38;5;159m FPS ([38;5;121m11.93[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:34] [INFO] Running at [38;5;121m24.04[0m[38;5;159m FPS ([38;5;121m24.04[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:34] [INFO] Running at [38;5;121m12.11[0m[38;5;159m FPS ([38;5;121m12.11[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:34] [INFO] Running at [38;5;121m24.46[0m[38;5;159m FPS ([38;5;121m24.46[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:34] [INFO] Running at [38;5;121m12.34[0m[38;5;159m FPS ([38;5;121m12.34[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:34] [INFO] Running at [38;5;121m24.88[0m[38;5;159m FPS ([38;5;121m24.88[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:34] [INFO] Running at [38;5;121m12.56[0m[38;5;159m FPS ([38;5;121m12.56[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:34] [INFO] Running at [38;5;121m25.22[0m[38;5;159m FPS ([38;5;121m25.22[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:34] [INFO] Running at [38;5;121m12.72[0m[38;5;159m FPS ([38;5;121m12.72[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:34] [INFO] Running at [38;5;121m25.52[0m[38;5;159m FPS ([38;5;121m25.52[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:34] [INFO] Running at [38;5;121m12.85[0m[38;5;159m FPS ([38;5;121m12.85[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:34] [INFO] Running at [38;5;121m25.89[0m[38;5;159m FPS ([38;5;121m25.89[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:34] [INFO] Running at [38;5;121m13.13[0m[38;5;159m FPS ([38;5;121m13.13[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:34] [INFO] Running at [38;5;121m13.32[0m[38;5;159m FPS ([38;5;121m13.32[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:34] [INFO] Running at [38;5;121m26.34[0m[38;5;159m FPS ([38;5;121m26.34[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:35] [INFO] Running at [38;5;121m7.97[0m[38;5;159m FPS ([38;5;121m7.97[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:35] [INFO] Running at [38;5;121m28.40[0m[38;5;159m FPS ([38;5;121m28.40[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:35] [INFO] Running at [38;5;121m14.41[0m[38;5;159m FPS ([38;5;121m14.41[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:35] [INFO] Running at [38;5;121m14.51[0m[38;5;159m FPS ([38;5;121m14.51[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:35] [INFO] Running at [38;5;121m28.87[0m[38;5;159m FPS ([38;5;121m28.87[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:35] [INFO] Running at [38;5;121m14.60[0m[38;5;159m FPS ([38;5;121m14.60[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:35] [INFO] Running at [38;5;121m14.59[0m[38;5;159m FPS ([38;5;121m14.59[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:35] [INFO] Running at [38;5;121m14.61[0m[38;5;159m FPS ([38;5;121m14.61[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:35] [INFO] Running at [38;5;121m14.69[0m[38;5;159m FPS ([38;5;121m14.69[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:35] [INFO] Running at [38;5;121m18.64[0m[38;5;159m FPS ([38;5;121m18.64[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:35] [INFO] Running at [38;5;121m14.94[0m[38;5;159m FPS ([38;5;121m14.94[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:35] [INFO] Running at [38;5;121m14.90[0m[38;5;159m FPS ([38;5;121m14.90[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:35] [INFO] Running at [38;5;121m14.91[0m[38;5;159m FPS ([38;5;121m14.91[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:35] [INFO] Running at [38;5;121m15.02[0m[38;5;159m FPS ([38;5;121m15.02[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:36] [INFO] Running at [38;5;121m15.13[0m[38;5;159m FPS ([38;5;121m15.13[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:36] [INFO] Running at [38;5;121m15.25[0m[38;5;159m FPS ([38;5;121m15.25[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:36] [INFO] Running at [38;5;121m15.20[0m[38;5;159m FPS ([38;5;121m15.20[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:36] [INFO] Running at [38;5;121m15.16[0m[38;5;159m FPS ([38;5;121m15.16[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:36] [INFO] Running at [38;5;121m15.14[0m[38;5;159m FPS ([38;5;121m15.14[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:36] [INFO] Running at [38;5;121m15.26[0m[38;5;159m FPS ([38;5;121m15.26[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:36] [INFO] Running at [38;5;121m15.39[0m[38;5;159m FPS ([38;5;121m15.39[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:36] [INFO] Running at [38;5;121m15.55[0m[38;5;159m FPS ([38;5;121m15.55[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:36] [INFO] Running at [38;5;121m15.47[0m[38;5;159m FPS ([38;5;121m15.47[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:36] [INFO] Running at [38;5;121m15.44[0m[38;5;159m FPS ([38;5;121m15.44[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:36] [INFO] Running at [38;5;121m15.57[0m[38;5;159m FPS ([38;5;121m15.57[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:36] [INFO] Running at [38;5;121m15.63[0m[38;5;159m FPS ([38;5;121m15.63[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:36] [INFO] Running at [38;5;121m15.62[0m[38;5;159m FPS ([38;5;121m15.62[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:36] [INFO] Running at [38;5;121m15.69[0m[38;5;159m FPS ([38;5;121m15.69[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:36] [INFO] Running at [38;5;121m30.73[0m[38;5;159m FPS ([38;5;121m30.73[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:37] [INFO] Running at [38;5;121m30.47[0m[38;5;159m FPS ([38;5;121m30.47[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:37] [INFO] Running at [38;5;121m15.24[0m[38;5;159m FPS ([38;5;121m15.24[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:37] [INFO] Running at [38;5;121m30.38[0m[38;5;159m FPS ([38;5;121m30.38[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:37] [INFO] Running at [38;5;121m15.06[0m[38;5;159m FPS ([38;5;121m15.06[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:37] [INFO] Running at [38;5;121m30.18[0m[38;5;159m FPS ([38;5;121m30.18[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:37] [INFO] Running at [38;5;121m15.06[0m[38;5;159m FPS ([38;5;121m15.06[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:37] [INFO] Running at [38;5;121m30.13[0m[38;5;159m FPS ([38;5;121m30.13[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:37] [INFO] Running at [38;5;121m15.05[0m[38;5;159m FPS ([38;5;121m15.05[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:37] [INFO] Running at [38;5;121m30.02[0m[38;5;159m FPS ([38;5;121m30.02[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:37] [INFO] Running at [38;5;121m15.02[0m[38;5;159m FPS ([38;5;121m15.02[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:37] [INFO] Running at [38;5;121m30.00[0m[38;5;159m FPS ([38;5;121m30.00[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:37] [INFO] Running at [38;5;121m15.06[0m[38;5;159m FPS ([38;5;121m15.06[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:37] [INFO] Running at [38;5;121m15.24[0m[38;5;159m FPS ([38;5;121m15.24[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:37] [INFO] Running at [38;5;121m29.93[0m[38;5;159m FPS ([38;5;121m29.93[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:37] [INFO] Running at [38;5;121m29.79[0m[38;5;159m FPS ([38;5;121m29.79[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:38] [INFO] Running at [38;5;121m14.99[0m[38;5;159m FPS ([38;5;121m14.99[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:38] [INFO] Running at [38;5;121m29.78[0m[38;5;159m FPS ([38;5;121m29.78[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:38] [INFO] Running at [38;5;121m15.01[0m[38;5;159m FPS ([38;5;121m15.01[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:38] [INFO] Running at [38;5;121m15.14[0m[38;5;159m FPS ([38;5;121m15.14[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:38] [INFO] Running at [38;5;121m29.60[0m[38;5;159m FPS ([38;5;121m29.60[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:38] [INFO] Running at [38;5;121m29.46[0m[38;5;159m FPS ([38;5;121m29.46[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:38] [INFO] Running at [38;5;121m14.78[0m[38;5;159m FPS ([38;5;121m14.78[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:38] [INFO] Running at [38;5;121m29.46[0m[38;5;159m FPS ([38;5;121m29.46[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:38] [INFO] Running at [38;5;121m14.86[0m[38;5;159m FPS ([38;5;121m14.86[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:38] [INFO] Running at [38;5;121m14.95[0m[38;5;159m FPS ([38;5;121m14.95[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:38] [INFO] Running at [38;5;121m29.37[0m[38;5;159m FPS ([38;5;121m29.37[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:38] [INFO] Running at [38;5;121m29.24[0m[38;5;159m FPS ([38;5;121m29.24[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:38] [INFO] Running at [38;5;121m14.82[0m[38;5;159m FPS ([38;5;121m14.82[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:38] [INFO] Running at [38;5;121m14.88[0m[38;5;159m FPS ([38;5;121m14.88[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:38] [INFO] Running at [38;5;121m29.35[0m[38;5;159m FPS ([38;5;121m29.35[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:39] [INFO] Running at [38;5;121m14.84[0m[38;5;159m FPS ([38;5;121m14.84[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:39] [INFO] Running at [38;5;121m29.29[0m[38;5;159m FPS ([38;5;121m29.29[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:39] [INFO] Running at [38;5;121m14.82[0m[38;5;159m FPS ([38;5;121m14.82[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:39] [INFO] Running at [38;5;121m29.08[0m[38;5;159m FPS ([38;5;121m29.08[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:39] [INFO] Running at [38;5;121m28.87[0m[38;5;159m FPS ([38;5;121m28.87[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:39] [INFO] Running at [38;5;121m14.45[0m[38;5;159m FPS ([38;5;121m14.45[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:39] [INFO] Running at [38;5;121m29.09[0m[38;5;159m FPS ([38;5;121m29.09[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:39] [INFO] Running at [38;5;121m14.57[0m[38;5;159m FPS ([38;5;121m14.57[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:39] [INFO] Running at [38;5;121m29.11[0m[38;5;159m FPS ([38;5;121m29.11[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:39] [INFO] Running at [38;5;121m14.54[0m[38;5;159m FPS ([38;5;121m14.54[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:39] [INFO] Running at [38;5;121m29.23[0m[38;5;159m FPS ([38;5;121m29.23[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:39] [INFO] Running at [38;5;121m14.73[0m[38;5;159m FPS ([38;5;121m14.73[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:39] [INFO] Running at [38;5;121m14.90[0m[38;5;159m FPS ([38;5;121m14.90[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:39] [INFO] Running at [38;5;121m29.53[0m[38;5;159m FPS ([38;5;121m29.53[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:39] [INFO] Running at [38;5;121m14.85[0m[38;5;159m FPS ([38;5;121m14.85[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:40] [INFO] Running at [38;5;121m29.03[0m[38;5;159m FPS ([38;5;121m29.03[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:40] [INFO] Running at [38;5;121m28.97[0m[38;5;159m FPS ([38;5;121m28.97[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:40] [INFO] Running at [38;5;121m14.67[0m[38;5;159m FPS ([38;5;121m14.67[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:40] [INFO] Running at [38;5;121m14.71[0m[38;5;159m FPS ([38;5;121m14.71[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:40] [INFO] Running at [38;5;121m14.84[0m[38;5;159m FPS ([38;5;121m14.84[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:40] [INFO] Running at [38;5;121m14.79[0m[38;5;159m FPS ([38;5;121m14.79[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:40] [INFO] Running at [38;5;121m14.82[0m[38;5;159m FPS ([38;5;121m14.82[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:40] [INFO] Running at [38;5;121m14.89[0m[38;5;159m FPS ([38;5;121m14.89[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:40] [INFO] Running at [38;5;121m15.00[0m[38;5;159m FPS ([38;5;121m15.00[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:40] [INFO] Running at [38;5;121m15.13[0m[38;5;159m FPS ([38;5;121m15.13[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:40] [INFO] Running at [38;5;121m15.18[0m[38;5;159m FPS ([38;5;121m15.18[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:40] [INFO] Running at [38;5;121m15.11[0m[38;5;159m FPS ([38;5;121m15.11[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:40] [INFO] Running at [38;5;121m15.05[0m[38;5;159m FPS ([38;5;121m15.05[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:40] [INFO] Running at [38;5;121m15.01[0m[38;5;159m FPS ([38;5;121m15.01[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:40] [INFO] Running at [38;5;121m15.13[0m[38;5;159m FPS ([38;5;121m15.13[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:41] [INFO] Running at [38;5;121m15.24[0m[38;5;159m FPS ([38;5;121m15.24[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:41] [INFO] Running at [38;5;121m15.31[0m[38;5;159m FPS ([38;5;121m15.31[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:41] [INFO] Running at [38;5;121m15.32[0m[38;5;159m FPS ([38;5;121m15.32[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:41] [INFO] Running at [38;5;121m15.23[0m[38;5;159m FPS ([38;5;121m15.23[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:41] [INFO] Running at [38;5;121m15.25[0m[38;5;159m FPS ([38;5;121m15.25[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:41] [INFO] Running at [38;5;121m15.16[0m[38;5;159m FPS ([38;5;121m15.16[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:41] [INFO] Running at [38;5;121m15.29[0m[38;5;159m FPS ([38;5;121m15.29[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:41] [INFO] Running at [38;5;121m15.38[0m[38;5;159m FPS ([38;5;121m15.38[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:41] [INFO] Running at [38;5;121m15.40[0m[38;5;159m FPS ([38;5;121m15.40[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:41] [INFO] Running at [38;5;121m15.40[0m[38;5;159m FPS ([38;5;121m15.40[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:41] [INFO] Running at [38;5;121m15.36[0m[38;5;159m FPS ([38;5;121m15.36[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:41] [INFO] Running at [38;5;121m30.83[0m[38;5;159m FPS ([38;5;121m30.83[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:41] [INFO] Running at [38;5;121m15.40[0m[38;5;159m FPS ([38;5;121m15.40[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:41] [INFO] Running at [38;5;121m30.80[0m[38;5;159m FPS ([38;5;121m30.80[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:41] [INFO] Running at [38;5;121m15.39[0m[38;5;159m FPS ([38;5;121m15.39[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:42] [INFO] Running at [38;5;121m30.85[0m[38;5;159m FPS ([38;5;121m30.85[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:42] [INFO] Running at [38;5;121m15.41[0m[38;5;159m FPS ([38;5;121m15.41[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:42] [INFO] Running at [38;5;121m30.53[0m[38;5;159m FPS ([38;5;121m30.53[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:42] [INFO] Running at [38;5;121m15.27[0m[38;5;159m FPS ([38;5;121m15.27[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:42] [INFO] Running at [38;5;121m29.95[0m[38;5;159m FPS ([38;5;121m29.95[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:42] [INFO] Running at [38;5;121m15.14[0m[38;5;159m FPS ([38;5;121m15.14[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:42] [INFO] Running at [38;5;121m19.46[0m[38;5;159m FPS ([38;5;121m19.46[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:42] [INFO] Running at [38;5;121m19.77[0m[38;5;159m FPS ([38;5;121m19.77[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:42] [INFO] Running at [38;5;121m10.03[0m[38;5;159m FPS ([38;5;121m10.03[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:42] [INFO] Running at [38;5;121m31.17[0m[38;5;159m FPS ([38;5;121m31.17[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:42] [INFO] Running at [38;5;121m15.56[0m[38;5;159m FPS ([38;5;121m15.56[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:42] [INFO] Running at [38;5;121m31.15[0m[38;5;159m FPS ([38;5;121m31.15[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:42] [INFO] Running at [38;5;121m15.52[0m[38;5;159m FPS ([38;5;121m15.52[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:42] [INFO] Running at [38;5;121m30.79[0m[38;5;159m FPS ([38;5;121m30.79[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:43] [INFO] Running at [38;5;121m15.41[0m[38;5;159m FPS ([38;5;121m15.41[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:43] [INFO] Running at [38;5;121m30.90[0m[38;5;159m FPS ([38;5;121m30.90[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:43] [INFO] Running at [38;5;121m15.42[0m[38;5;159m FPS ([38;5;121m15.42[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:43] [INFO] Running at [38;5;121m30.92[0m[38;5;159m FPS ([38;5;121m30.92[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:43] [INFO] Running at [38;5;121m15.43[0m[38;5;159m FPS ([38;5;121m15.43[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:43] [INFO] Running at [38;5;121m31.00[0m[38;5;159m FPS ([38;5;121m31.00[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:43] [INFO] Running at [38;5;121m15.48[0m[38;5;159m FPS ([38;5;121m15.48[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:43] [INFO] Running at [38;5;121m31.01[0m[38;5;159m FPS ([38;5;121m31.01[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:43] [INFO] Running at [38;5;121m15.46[0m[38;5;159m FPS ([38;5;121m15.46[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:43] [INFO] Running at [38;5;121m30.82[0m[38;5;159m FPS ([38;5;121m30.82[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:43] [INFO] Running at [38;5;121m15.40[0m[38;5;159m FPS ([38;5;121m15.40[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:43] [INFO] Running at [38;5;121m30.72[0m[38;5;159m FPS ([38;5;121m30.72[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:43] [INFO] Running at [38;5;121m15.41[0m[38;5;159m FPS ([38;5;121m15.41[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:43] [INFO] Running at [38;5;121m30.86[0m[38;5;159m FPS ([38;5;121m30.86[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:43] [INFO] Running at [38;5;121m15.42[0m[38;5;159m FPS ([38;5;121m15.42[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:43] [INFO] Running at [38;5;121m30.96[0m[38;5;159m FPS ([38;5;121m30.96[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:44] [INFO] Running at [38;5;121m15.45[0m[38;5;159m FPS ([38;5;121m15.45[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:44] [INFO] Running at [38;5;121m31.05[0m[38;5;159m FPS ([38;5;121m31.05[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:44] [INFO] Running at [38;5;121m15.48[0m[38;5;159m FPS ([38;5;121m15.48[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:44] [INFO] Running at [38;5;121m31.03[0m[38;5;159m FPS ([38;5;121m31.03[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:44] [INFO] Running at [38;5;121m15.45[0m[38;5;159m FPS ([38;5;121m15.45[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:44] [INFO] Running at [38;5;121m31.04[0m[38;5;159m FPS ([38;5;121m31.04[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:44] [INFO] Running at [38;5;121m15.43[0m[38;5;159m FPS ([38;5;121m15.43[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:44] [INFO] Running at [38;5;121m30.90[0m[38;5;159m FPS ([38;5;121m30.90[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:44] [INFO] Running at [38;5;121m15.41[0m[38;5;159m FPS ([38;5;121m15.41[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:44] [INFO] Running at [38;5;121m30.91[0m[38;5;159m FPS ([38;5;121m30.91[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:44] [INFO] Running at [38;5;121m15.44[0m[38;5;159m FPS ([38;5;121m15.44[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:44] [INFO] Running at [38;5;121m30.97[0m[38;5;159m FPS ([38;5;121m30.97[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:44] [INFO] Running at [38;5;121m15.46[0m[38;5;159m FPS ([38;5;121m15.46[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:44] [INFO] Running at [38;5;121m31.03[0m[38;5;159m FPS ([38;5;121m31.03[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:44] [INFO] Running at [38;5;121m15.46[0m[38;5;159m FPS ([38;5;121m15.46[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:44] [INFO] Running at [38;5;121m15.55[0m[38;5;159m FPS ([38;5;121m15.55[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:45] [INFO] Running at [38;5;121m15.65[0m[38;5;159m FPS ([38;5;121m15.65[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:45] [INFO] Running at [38;5;121m15.69[0m[38;5;159m FPS ([38;5;121m15.69[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:45] [INFO] Running at [38;5;121m15.67[0m[38;5;159m FPS ([38;5;121m15.67[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:45] [INFO] Running at [38;5;121m15.62[0m[38;5;159m FPS ([38;5;121m15.62[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:45] [INFO] Running at [38;5;121m15.56[0m[38;5;159m FPS ([38;5;121m15.56[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:45] [INFO] Running at [38;5;121m15.52[0m[38;5;159m FPS ([38;5;121m15.52[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:45] [INFO] Running at [38;5;121m15.58[0m[38;5;159m FPS ([38;5;121m15.58[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:45] [INFO] Running at [38;5;121m15.62[0m[38;5;159m FPS ([38;5;121m15.62[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:45] [INFO] Running at [38;5;121m15.64[0m[38;5;159m FPS ([38;5;121m15.64[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:45] [INFO] Running at [38;5;121m15.71[0m[38;5;159m FPS ([38;5;121m15.71[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:45] [INFO] Running at [38;5;121m15.69[0m[38;5;159m FPS ([38;5;121m15.69[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:45] [INFO] Running at [38;5;121m15.61[0m[38;5;159m FPS ([38;5;121m15.61[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:45] [INFO] Running at [38;5;121m15.66[0m[38;5;159m FPS ([38;5;121m15.66[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:45] [INFO] Running at [38;5;121m15.74[0m[38;5;159m FPS ([38;5;121m15.74[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:45] [INFO] Running at [38;5;121m15.76[0m[38;5;159m FPS ([38;5;121m15.76[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:46] [INFO] Running at [38;5;121m15.77[0m[38;5;159m FPS ([38;5;121m15.77[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:46] [INFO] Running at [38;5;121m15.70[0m[38;5;159m FPS ([38;5;121m15.70[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:46] [INFO] Running at [38;5;121m15.63[0m[38;5;159m FPS ([38;5;121m15.63[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:46] [INFO] Running at [38;5;121m15.56[0m[38;5;159m FPS ([38;5;121m15.56[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:46] [INFO] Running at [38;5;121m15.61[0m[38;5;159m FPS ([38;5;121m15.61[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:46] [INFO] Running at [38;5;121m15.71[0m[38;5;159m FPS ([38;5;121m15.71[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:46] [INFO] Running at [38;5;121m15.86[0m[38;5;159m FPS ([38;5;121m15.86[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:46] [INFO] Running at [38;5;121m31.07[0m[38;5;159m FPS ([38;5;121m31.07[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:46] [INFO] Running at [38;5;121m30.78[0m[38;5;159m FPS ([38;5;121m30.78[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:46] [INFO] Running at [38;5;121m15.56[0m[38;5;159m FPS ([38;5;121m15.56[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:46] [INFO] Running at [38;5;121m15.61[0m[38;5;159m FPS ([38;5;121m15.61[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:46] [INFO] Running at [38;5;121m30.62[0m[38;5;159m FPS ([38;5;121m30.62[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:46] [INFO] Running at [38;5;121m30.38[0m[38;5;159m FPS ([38;5;121m30.38[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:46] [INFO] Running at [38;5;121m15.26[0m[38;5;159m FPS ([38;5;121m15.26[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:46] [INFO] Running at [38;5;121m30.26[0m[38;5;159m FPS ([38;5;121m30.26[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:47] [INFO] Running at [38;5;121m15.27[0m[38;5;159m FPS ([38;5;121m15.27[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:47] [INFO] Running at [38;5;121m15.36[0m[38;5;159m FPS ([38;5;121m15.36[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:47] [INFO] Running at [38;5;121m30.36[0m[38;5;159m FPS ([38;5;121m30.36[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:47] [INFO] Running at [38;5;121m15.30[0m[38;5;159m FPS ([38;5;121m15.30[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:47] [INFO] Running at [38;5;121m30.10[0m[38;5;159m FPS ([38;5;121m30.10[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:47] [INFO] Running at [38;5;121m15.21[0m[38;5;159m FPS ([38;5;121m15.21[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:47] [INFO] Running at [38;5;121m17.49[0m[38;5;159m FPS ([38;5;121m17.49[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:47] [INFO] Running at [38;5;121m31.60[0m[38;5;159m FPS ([38;5;121m31.60[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:47] [INFO] Running at [38;5;121m15.74[0m[38;5;159m FPS ([38;5;121m15.74[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:47] [INFO] Running at [38;5;121m31.58[0m[38;5;159m FPS ([38;5;121m31.58[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:47] [INFO] Running at [38;5;121m15.73[0m[38;5;159m FPS ([38;5;121m15.73[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:47] [INFO] Running at [38;5;121m31.58[0m[38;5;159m FPS ([38;5;121m31.58[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:47] [INFO] Running at [38;5;121m15.77[0m[38;5;159m FPS ([38;5;121m15.77[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:47] [INFO] Running at [38;5;121m31.65[0m[38;5;159m FPS ([38;5;121m31.65[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:47] [INFO] Running at [38;5;121m15.77[0m[38;5;159m FPS ([38;5;121m15.77[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:48] [INFO] Running at [38;5;121m31.57[0m[38;5;159m FPS ([38;5;121m31.57[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:48] [INFO] Running at [38;5;121m15.73[0m[38;5;159m FPS ([38;5;121m15.73[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:48] [INFO] Running at [38;5;121m31.44[0m[38;5;159m FPS ([38;5;121m31.44[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:48] [INFO] Running at [38;5;121m15.70[0m[38;5;159m FPS ([38;5;121m15.70[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:48] [INFO] Running at [38;5;121m31.49[0m[38;5;159m FPS ([38;5;121m31.49[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:48] [INFO] Running at [38;5;121m15.68[0m[38;5;159m FPS ([38;5;121m15.68[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:48] [INFO] Running at [38;5;121m31.35[0m[38;5;159m FPS ([38;5;121m31.35[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:48] [INFO] Running at [38;5;121m15.65[0m[38;5;159m FPS ([38;5;121m15.65[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:48] [INFO] Running at [38;5;121m31.32[0m[38;5;159m FPS ([38;5;121m31.32[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:48] [INFO] Running at [38;5;121m15.63[0m[38;5;159m FPS ([38;5;121m15.63[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:48] [INFO] Running at [38;5;121m31.38[0m[38;5;159m FPS ([38;5;121m31.38[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:48] [INFO] Running at [38;5;121m15.66[0m[38;5;159m FPS ([38;5;121m15.66[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:48] [INFO] Running at [38;5;121m31.41[0m[38;5;159m FPS ([38;5;121m31.41[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:48] [INFO] Running at [38;5;121m15.71[0m[38;5;159m FPS ([38;5;121m15.71[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:48] [INFO] Running at [38;5;121m31.39[0m[38;5;159m FPS ([38;5;121m31.39[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:48] [INFO] Running at [38;5;121m15.61[0m[38;5;159m FPS ([38;5;121m15.61[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:49] [INFO] Running at [38;5;121m31.23[0m[38;5;159m FPS ([38;5;121m31.23[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:49] [INFO] Running at [38;5;121m15.57[0m[38;5;159m FPS ([38;5;121m15.57[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:49] [INFO] Running at [38;5;121m31.20[0m[38;5;159m FPS ([38;5;121m31.20[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:49] [INFO] Running at [38;5;121m15.52[0m[38;5;159m FPS ([38;5;121m15.52[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:49] [INFO] Running at [38;5;121m30.95[0m[38;5;159m FPS ([38;5;121m30.95[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:49] [INFO] Running at [38;5;121m15.42[0m[38;5;159m FPS ([38;5;121m15.42[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:49] [INFO] Running at [38;5;121m30.82[0m[38;5;159m FPS ([38;5;121m30.82[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:49] [INFO] Running at [38;5;121m15.36[0m[38;5;159m FPS ([38;5;121m15.36[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:49] [INFO] Running at [38;5;121m30.63[0m[38;5;159m FPS ([38;5;121m30.63[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:49] [INFO] Running at [38;5;121m15.49[0m[38;5;159m FPS ([38;5;121m15.49[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:49] [INFO] Running at [38;5;121m15.54[0m[38;5;159m FPS ([38;5;121m15.54[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:49] [INFO] Running at [38;5;121m15.58[0m[38;5;159m FPS ([38;5;121m15.58[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:49] [INFO] Running at [38;5;121m15.52[0m[38;5;159m FPS ([38;5;121m15.52[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:49] [INFO] Running at [38;5;121m15.47[0m[38;5;159m FPS ([38;5;121m15.47[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:49] [INFO] Running at [38;5;121m15.52[0m[38;5;159m FPS ([38;5;121m15.52[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:50] [INFO] Running at [38;5;121m15.68[0m[38;5;159m FPS ([38;5;121m15.68[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:50] [INFO] Running at [38;5;121m15.73[0m[38;5;159m FPS ([38;5;121m15.73[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:50] [INFO] Running at [38;5;121m15.74[0m[38;5;159m FPS ([38;5;121m15.74[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:50] [INFO] Running at [38;5;121m15.73[0m[38;5;159m FPS ([38;5;121m15.73[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:50] [INFO] Running at [38;5;121m15.66[0m[38;5;159m FPS ([38;5;121m15.66[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:50] [INFO] Running at [38;5;121m15.71[0m[38;5;159m FPS ([38;5;121m15.71[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:50] [INFO] Running at [38;5;121m15.79[0m[38;5;159m FPS ([38;5;121m15.79[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:50] [INFO] Running at [38;5;121m15.87[0m[38;5;159m FPS ([38;5;121m15.87[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:50] [INFO] Running at [38;5;121m15.82[0m[38;5;159m FPS ([38;5;121m15.82[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:50] [INFO] Running at [38;5;121m15.75[0m[38;5;159m FPS ([38;5;121m15.75[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:50] [INFO] Running at [38;5;121m15.69[0m[38;5;159m FPS ([38;5;121m15.69[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:50] [INFO] Running at [38;5;121m15.73[0m[38;5;159m FPS ([38;5;121m15.73[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:50] [INFO] Running at [38;5;121m15.84[0m[38;5;159m FPS ([38;5;121m15.84[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:50] [INFO] Running at [38;5;121m15.89[0m[38;5;159m FPS ([38;5;121m15.89[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:50] [INFO] Running at [38;5;121m15.91[0m[38;5;159m FPS ([38;5;121m15.91[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:50] [INFO] Running at [38;5;121m15.88[0m[38;5;159m FPS ([38;5;121m15.88[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:51] [INFO] Running at [38;5;121m15.80[0m[38;5;159m FPS ([38;5;121m15.80[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:51] [INFO] Running at [38;5;121m15.84[0m[38;5;159m FPS ([38;5;121m15.84[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:51] [INFO] Running at [38;5;121m31.74[0m[38;5;159m FPS ([38;5;121m31.74[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:51] [INFO] Running at [38;5;121m15.84[0m[38;5;159m FPS ([38;5;121m15.84[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:51] [INFO] Running at [38;5;121m31.50[0m[38;5;159m FPS ([38;5;121m31.50[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:51] [INFO] Running at [38;5;121m15.68[0m[38;5;159m FPS ([38;5;121m15.68[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:51] [INFO] Running at [38;5;121m31.31[0m[38;5;159m FPS ([38;5;121m31.31[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:51] [INFO] Running at [38;5;121m15.57[0m[38;5;159m FPS ([38;5;121m15.57[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:51] [INFO] Running at [38;5;121m31.02[0m[38;5;159m FPS ([38;5;121m31.02[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:51] [INFO] Running at [38;5;121m15.44[0m[38;5;159m FPS ([38;5;121m15.44[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:51] [INFO] Running at [38;5;121m30.79[0m[38;5;159m FPS ([38;5;121m30.79[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:51] [INFO] Running at [38;5;121m15.35[0m[38;5;159m FPS ([38;5;121m15.35[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:51] [INFO] Running at [38;5;121m30.81[0m[38;5;159m FPS ([38;5;121m30.81[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:51] [INFO] Running at [38;5;121m15.35[0m[38;5;159m FPS ([38;5;121m15.35[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:51] [INFO] Running at [38;5;121m30.72[0m[38;5;159m FPS ([38;5;121m30.72[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:52] [INFO] Running at [38;5;121m15.32[0m[38;5;159m FPS ([38;5;121m15.32[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:52] [INFO] Running at [38;5;121m30.59[0m[38;5;159m FPS ([38;5;121m30.59[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:52] [INFO] Running at [38;5;121m15.24[0m[38;5;159m FPS ([38;5;121m15.24[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:52] [INFO] Running at [38;5;121m30.56[0m[38;5;159m FPS ([38;5;121m30.56[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:52] [INFO] Running at [38;5;121m15.24[0m[38;5;159m FPS ([38;5;121m15.24[0m[38;5;159m FPS per env, [38;5;121m1[0m[38;5;159m envs).[0m
+[38;5;159m[Genesis] [03:43:52] [INFO] Saving video to [38;5;121m"media/videos/thesis_review_v21/abl31-drift-s3_strafeL.mp4"[0m[38;5;159m...[0m
+[38;5;159m[Genesis] [03:43:53] [INFO] Video saved.[0m
+[record] 保存完了: /home/tora/gsw4/khr_rl_tora/media/videos/thesis_review_v21/abl31-drift-s3_strafeL.mp4
+[38;5;159m[Genesis] [03:43:53] [INFO] 💤 Exiting Genesis and caching compiled kernels...[0m

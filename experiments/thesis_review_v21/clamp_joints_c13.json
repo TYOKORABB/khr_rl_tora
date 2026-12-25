@@ -1,0 +1,22 @@
+{
+ "policy_steps": 5400,
+ "steps_any_clamped": 903,
+ "per_joint": {
+  "l_elbow_pitch": {
+   "lower": 0,
+   "upper": 27
+  },
+  "r_elbow_pitch": {
+   "lower": 0,
+   "upper": 1
+  },
+  "l_hip_pitch": {
+   "lower": 561,
+   "upper": 0
+  },
+  "r_hip_pitch": {
+   "lower": 329,
+   "upper": 0
+  }
+ }
+}
